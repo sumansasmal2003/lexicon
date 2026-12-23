@@ -7,11 +7,11 @@ import {
   ArrowUp,
   ArrowUpRight,
   BookDown,
-  BookOpen,
   Timer,
 } from "lucide-react";
 import { useGrammarMeta } from "./GrammarMetaProvider";
 import { useLanguage } from "./LanguageProvider";
+import { LexiconLogoBadge } from "./LexiconLogo";
 
 // Deterministic monochrome speck field (zero hydration mismatch, zero blue)
 const PARTICLE_SPECKS = [
@@ -158,9 +158,10 @@ function FooterInner() {
                 href="/"
                 className="group inline-flex items-center gap-2.5 tracking-tight"
               >
-                <span className="studio-btn-primary flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-200 group-hover:scale-105">
-                  <BookOpen className="h-3.5 w-3.5" />
-                </span>
+                <LexiconLogoBadge
+                  size="xs"
+                  className="transition-transform duration-200 group-hover:scale-105"
+                />
                 <span className="text-sm font-semibold tracking-[-0.015em] text-ink">
                   Lexicon
                 </span>

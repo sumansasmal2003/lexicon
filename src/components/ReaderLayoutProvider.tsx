@@ -29,6 +29,8 @@ interface ReaderLayoutContextValue {
 
 const ReaderLayoutContext = createContext<ReaderLayoutContextValue | null>(null);
 
+import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
+
 const STORAGE_KEY = "grammar-reader-layout-v1";
 
 export function ReaderLayoutProvider({
@@ -44,7 +46,7 @@ export function ReaderLayoutProvider({
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    const id = window.setTimeout(() => {
+    const hydrateFromStorage = () => {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -60,20 +62,24 @@ export function ReaderLayoutProvider({
       } finally {
         setHydrated(true);
       }
-    }, 0);
-    return () => window.clearTimeout(id);
+    };
+    const id = window.setTimeout(hydrateFromStorage, 0);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, hydrateFromStorage);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, hydrateFromStorage);
+    };
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
+    const layout = { leftOpen, rightOpen, fontScale };
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ leftOpen, rightOpen, fontScale })
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(layout));
     } catch {
       // Ignore storage errors
     }
+    queueUserStatePatch({ readerLayout: layout });
   }, [leftOpen, rightOpen, fontScale, hydrated]);
 
   // Lock background scroll while mobile drawers are open

@@ -39,6 +39,7 @@ import { SpeakButton } from "./SpeakButton";
 import { FocusTimerPill } from "./FocusTimerPill";
 import { ChapterNotesDrawer } from "./ChapterNotesDrawer";
 import { SelectionToolbar } from "./SelectionToolbar";
+import { queueUserStatePatch } from "@/lib/user-sync";
 import { GrammarAiAssistant } from "./GrammarAiAssistant";
 import { showToast } from "./StudioToast";
 import { getChapterNote, recordStudyActivity, STUDY_STATS_UPDATED_EVENT } from "@/lib/study-stats";
@@ -127,6 +128,7 @@ export function LessonReader({
         : [...saved, lessonKey];
       const nowDone = nextList.includes(lessonKey);
       localStorage.setItem("grammar-completed", JSON.stringify(nextList));
+      queueUserStatePatch({ grammarCompleted: nextList });
       setIsCompleted(nowDone);
       if (nowDone) {
         recordStudyActivity(1);

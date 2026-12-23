@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, BookMarked, PenTool, Search, Timer } from "lucide-react";
+import { LexiconLogoBadge } from "@/components/LexiconLogo";
 
 export default function NotFound() {
   return (
@@ -12,6 +13,9 @@ export default function NotFound() {
       />
 
       <div className="studio-bento relative w-full max-w-lg rounded-3xl p-7 text-center sm:p-10">
+        <div className="mb-5 flex justify-center">
+          <LexiconLogoBadge size="lg" />
+        </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-inset px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
           404 · Page Not Found
         </span>

@@ -28,6 +28,7 @@ import type { GrammarDataSource } from "@/lib/grammar-types";
 import { useGrammarMeta } from "@/components/GrammarMetaProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { BiText } from "@/components/BiText";
+import { LexiconLogoMark } from "@/components/LexiconLogo";
 import { StudyHeatmap } from "@/components/StudyHeatmap";
 import {
   formatReadingTime,
@@ -247,10 +248,7 @@ export function HomePageClient({
             ======================================================= */}
         <section className="mx-auto max-w-4xl text-center">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/90 px-4 py-1.5 text-xs font-medium text-ink-body shadow-sm">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-ink"
-            />
+            <LexiconLogoMark className="h-3.5 w-3.5 shrink-0 text-ink" />
             <span>
               {stageCount} Stages · {allLessons.length} Chapters · CEFR Pre-A1 →
               C2 · {dataSource === "mongodb" ? "MongoDB Live" : "Local Mode"}

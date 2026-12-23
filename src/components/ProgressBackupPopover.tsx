@@ -3,9 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Check,
+  Cloud,
+  CloudOff,
+  Copy,
   DatabaseBackup,
   Download,
   Keyboard,
+  Link2,
+  Loader2,
+  RefreshCw,
   RotateCcw,
   Upload,
 } from "lucide-react";
@@ -17,13 +24,28 @@ import {
   importAllProgressJSON,
   resetAllProgress,
 } from "@/lib/study-stats";
+import { USER_STATE_HYDRATED_EVENT } from "@/lib/user-sync";
+import { useUserSync } from "./UserSyncProvider";
 import { showToast } from "./StudioToast";
 import { useLanguage } from "./LanguageProvider";
 
 export function ProgressBackupPopover() {
   const { lang } = useLanguage();
+  const {
+    deviceId,
+    status: syncStatus,
+    connected,
+    syncNow,
+    linkDevice,
+    restoreHardwareDevice,
+  } = useUserSync();
+
   const [open, setOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkInput, setLinkInput] = useState("");
+  const [linking, setLinking] = useState(false);
   const [stats, setStats] = useState<StorageStats>({
     completedLessons: 0,
     mistakesCount: 0,
@@ -38,14 +60,17 @@ export function ProgressBackupPopover() {
 
   useEffect(() => {
     const sync = () => setStats(getStorageStats());
-    sync();
+    const id = window.setTimeout(sync, 0);
     window.addEventListener(STUDY_STATS_UPDATED_EVENT, sync);
     window.addEventListener("grammar-progress-updated", sync);
     window.addEventListener("lexicon-mistakes-updated", sync);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, sync);
     return () => {
+      window.clearTimeout(id);
       window.removeEventListener(STUDY_STATS_UPDATED_EVENT, sync);
       window.removeEventListener("grammar-progress-updated", sync);
       window.removeEventListener("lexicon-mistakes-updated", sync);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, sync);
     };
   }, [open]);
 
@@ -55,12 +80,14 @@ export function ProgressBackupPopover() {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
         setConfirmReset(false);
+        setLinkOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
         setConfirmReset(false);
+        setLinkOpen(false);
       }
     };
     document.addEventListener("mousedown", onDown);
@@ -70,6 +97,71 @@ export function ProgressBackupPopover() {
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  const handleCopyDeviceId = async () => {
+    if (!deviceId) return;
+    try {
+      await navigator.clipboard.writeText(deviceId);
+      setCopiedId(true);
+      showToast(
+        lang === "bn" ? "ডিভাইস ID কপি হয়েছে" : "Device ID copied",
+        "success"
+      );
+      window.setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      showToast("Could not copy Device ID", "warn");
+    }
+  };
+
+  const handleManualSync = async () => {
+    const ok = await syncNow();
+    setStats(getStorageStats());
+    showToast(
+      ok
+        ? lang === "bn"
+          ? "MongoDB ক্লাউডে সিঙ্ক হয়েছে"
+          : "Synced with MongoDB"
+        : lang === "bn"
+          ? "ডাটাবেস পাওয়া যায়নি (লোকাল মোড)"
+          : "Database offline — saved locally",
+      ok ? "success" : "warn"
+    );
+  };
+
+  const handleLinkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkInput.trim() || linking) return;
+    setLinking(true);
+    const res = await linkDevice(linkInput.trim());
+    setLinking(false);
+    if (res.ok) {
+      setStats(getStorageStats());
+      setLinkInput("");
+      setLinkOpen(false);
+      showToast(
+        lang === "bn"
+          ? "ডিভাইস লিঙ্ক ও প্রোগ্রেস লোড হয়েছে!"
+          : "Device linked & progress loaded!",
+        "success"
+      );
+    } else {
+      showToast(res.error || "Could not link Device ID", "warn");
+    }
+  };
+
+  const handleRestoreOwnDevice = async () => {
+    setLinking(true);
+    await restoreHardwareDevice();
+    setLinking(false);
+    setStats(getStorageStats());
+    setLinkOpen(false);
+    showToast(
+      lang === "bn"
+        ? "এই ডিভাইসের নিজস্ব ID পুনরুদ্ধার হয়েছে"
+        : "Restored this device's static ID",
+      "success"
+    );
+  };
 
   const handleExport = () => {
     try {
@@ -105,8 +197,8 @@ export function ProgressBackupPopover() {
         setStats(getStorageStats());
         showToast(
           lang === "bn"
-            ? `${res.restoredKeys}টি ডেটা সেকশন রিস্টোর হয়েছে`
-            : `Restored ${res.restoredKeys} progress sections`,
+            ? `${res.restoredKeys}টি ডেটা সেকশন রিস্টোর ও সিঙ্ক হয়েছে`
+            : `Restored & synced ${res.restoredKeys} progress sections`,
           "success"
         );
         setOpen(false);
@@ -128,7 +220,9 @@ export function ProgressBackupPopover() {
     setConfirmReset(false);
     setOpen(false);
     showToast(
-      lang === "bn" ? "সব লোকাল প্রোগ্রেস রিসেট হয়েছে" : "Local study data cleared",
+      lang === "bn"
+        ? "সব প্রোগ্রেস (লোকাল ও ডাটাবেস) রিসেট হয়েছে"
+        : "Study progress cleared (local & DB)",
       "warn"
     );
   };
@@ -140,18 +234,29 @@ export function ProgressBackupPopover() {
         onClick={() => {
           setOpen((v) => !v);
           setConfirmReset(false);
+          setLinkOpen(false);
         }}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Backup progress and shortcuts"
-        title="Progress backup & shortcuts"
-        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${
+        aria-label="Cloud sync, Device ID and backup"
+        title="Cloud sync, Device ID & backup"
+        className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${
           open
             ? "border-line-strong bg-tint-active text-ink"
             : "border-line bg-bg/75 text-ink-muted hover:border-line-strong hover:bg-surface hover:text-ink"
         }`}
       >
         <DatabaseBackup className="h-3.5 w-3.5" />
+        <span
+          aria-hidden="true"
+          className={`absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full ${
+            syncStatus === "syncing"
+              ? "animate-pulse bg-amber-500"
+              : connected
+                ? "bg-emerald-500"
+                : "bg-ink-muted/40"
+          }`}
+        />
       </button>
 
       <input
@@ -170,17 +275,136 @@ export function ProgressBackupPopover() {
             exit={{ opacity: 0, y: 6, scale: 0.98 }}
             transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
             role="menu"
-            className="studio-popover absolute right-0 z-50 mt-3 w-72 rounded-2xl p-3"
+            className="studio-popover absolute right-0 z-50 mt-3 w-80 rounded-2xl p-3"
           >
+            {/* Header + Live Sync Badge */}
             <div className="mb-2.5 flex items-center justify-between px-1">
               <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-muted">
-                {lang === "bn" ? "অগ্রগতি ব্যাকআপ" : "Data & Backup"}
+                {lang === "bn" ? "ডিভাইস সিঙ্ক ও ব্যাকআপ" : "Device Sync & Data"}
               </span>
-              <span className="font-mono text-[10px] text-ink-muted">
-                Local Sync
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                  syncStatus === "syncing"
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    : connected
+                      ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-line bg-surface-inset text-ink-muted"
+                }`}
+              >
+                {syncStatus === "syncing" ? (
+                  <>
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    <span>Syncing</span>
+                  </>
+                ) : connected ? (
+                  <>
+                    <Cloud className="h-2.5 w-2.5" />
+                    <span>MongoDB Live</span>
+                  </>
+                ) : (
+                  <>
+                    <CloudOff className="h-2.5 w-2.5" />
+                    <span>Local Only</span>
+                  </>
+                )}
               </span>
             </div>
 
+            {/* Static Device ID Card */}
+            <div className="mb-2.5 rounded-xl border border-line bg-surface-inset p-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-ink-muted">
+                  Static Device ID
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void handleManualSync()}
+                    disabled={syncStatus === "syncing"}
+                    title="Sync now with MongoDB"
+                    aria-label="Sync now"
+                    className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface text-ink-muted transition hover:border-line-strong hover:text-ink disabled:opacity-45"
+                  >
+                    <RefreshCw
+                      className={`h-3 w-3 ${syncStatus === "syncing" ? "animate-spin" : ""}`}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyDeviceId()}
+                    disabled={!deviceId}
+                    title="Copy Device ID"
+                    aria-label="Copy Device ID"
+                    className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface text-ink-muted transition hover:border-line-strong hover:text-ink disabled:opacity-45"
+                  >
+                    {copiedId ? (
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                  </button>
+                </div>
+              </div>
+              <p className="mt-1 truncate font-mono text-[11px] font-bold text-ink">
+                {deviceId || "Generating ID..."}
+              </p>
+
+              {/* Link Another Device Accordion */}
+              {!linkOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setLinkOpen(true)}
+                  className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-semibold text-ink-muted transition hover:text-ink"
+                >
+                  <Link2 className="h-3 w-3" />
+                  <span>
+                    {lang === "bn"
+                      ? "অন্য ডিভাইস ID লিঙ্ক করুন"
+                      : "Link another device ID"}
+                  </span>
+                </button>
+              ) : (
+                <form
+                  onSubmit={(e) => void handleLinkSubmit(e)}
+                  className="mt-2 space-y-1.5 border-t border-line pt-2"
+                >
+                  <input
+                    value={linkInput}
+                    onChange={(e) => setLinkInput(e.target.value)}
+                    placeholder="Paste dev_... ID from another device"
+                    className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none placeholder:text-ink-muted focus:border-line-strong"
+                  />
+                  <div className="flex items-center justify-between gap-1.5">
+                    <button
+                      type="button"
+                      disabled={linking}
+                      onClick={() => void handleRestoreOwnDevice()}
+                      className="text-[10px] font-medium text-ink-muted underline hover:text-ink"
+                    >
+                      Use own device
+                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setLinkOpen(false)}
+                        className="rounded-md px-2 py-1 text-[10.5px] text-ink-muted hover:text-ink"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={linking || !linkInput.trim()}
+                        className="studio-btn-primary rounded-md px-2.5 py-1 text-[10.5px] font-semibold disabled:opacity-45"
+                      >
+                        {linking ? "..." : "Link"}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </div>
+
+            {/* Stats Grid */}
             <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-surface-inset p-2 text-[11px]">
               <div className="rounded-lg bg-surface px-2 py-1.5">
                 <span className="block font-mono text-sm font-bold tabular-nums text-ink">
@@ -208,6 +432,7 @@ export function ProgressBackupPopover() {
               </div>
             </div>
 
+            {/* Actions */}
             <div className="space-y-1">
               <button
                 type="button"
@@ -262,7 +487,7 @@ export function ProgressBackupPopover() {
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
                   confirmReset
                     ? "border border-rose-500/40 bg-rose-500/15 text-rose-900 dark:text-rose-200"
-                    : "text-ink-muted hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-700 dark:text-rose-300"
+                    : "text-ink-muted hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300"
                 }`}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -273,7 +498,7 @@ export function ProgressBackupPopover() {
                       : "Click again to confirm reset"
                     : lang === "bn"
                       ? "প্রোগ্রেস রিসেট করুন"
-                      : "Reset Local Progress"}
+                      : "Reset All Progress"}
                 </span>
               </button>
             </div>

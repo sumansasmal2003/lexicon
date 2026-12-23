@@ -23,6 +23,7 @@ import { useLanguage } from "./LanguageProvider";
 import { BiText } from "./BiText";
 import { FlashcardModal, FlashcardItem } from "./FlashcardModal";
 import { showToast } from "./StudioToast";
+import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
 import type {
   CheatSheetFormula,
   CheatSheetMistake,
@@ -52,20 +53,27 @@ export function CheatSheetVault({ data }: { data: CheatSheetVaultData }) {
   const [flashOpen, setFlashOpen] = useState(false);
   const chapterMenuRef = useRef<HTMLDivElement>(null);
 
-  // Hydrate bookmarks from localStorage
+  // Hydrate bookmarks from localStorage & cloud sync
   useEffect(() => {
-    const id = window.setTimeout(() => {
+    const syncBookmarks = () => {
       try {
         const raw = localStorage.getItem(BOOKMARKS_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) setBookmarks(parsed);
+        } else {
+          setBookmarks([]);
         }
       } catch {
         // ignore
       }
-    }, 0);
-    return () => window.clearTimeout(id);
+    };
+    const id = window.setTimeout(syncBookmarks, 0);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, syncBookmarks);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, syncBookmarks);
+    };
   }, []);
 
   // Close custom chapter dropdown on click outside / Esc
@@ -102,6 +110,7 @@ export function CheatSheetVault({ data }: { data: CheatSheetVaultData }) {
       } catch {
         // ignore
       }
+      queueUserStatePatch({ cheatsheetBookmarks: next });
       return next;
     });
     showToast("Bookmark updated");

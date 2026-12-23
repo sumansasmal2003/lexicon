@@ -17,6 +17,7 @@ import type { GrammarDbStatus } from "@/lib/grammar-types";
 import type { WritingDbStatus } from "@/lib/writing-types";
 import type { AiProviderStatus } from "@/lib/ai";
 import { showToast } from "@/components/StudioToast";
+import { LexiconLogoBadge } from "@/components/LexiconLogo";
 
 export interface AdminSavedPaperItem {
   id: string;
@@ -34,6 +35,7 @@ interface Props {
   classCount: number;
   chapterCount: number;
   initialPapers: AdminSavedPaperItem[];
+  deviceUserCount?: number;
   ai: AiProviderStatus;
 }
 
@@ -46,6 +48,7 @@ export function AdminDashboardHub({
   classCount,
   chapterCount,
   initialPapers,
+  deviceUserCount = 0,
   ai,
 }: Props) {
   const [papers, setPapers] = useState(initialPapers);
@@ -139,9 +142,12 @@ export function AdminDashboardHub({
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
       <header className="studio-bento rounded-3xl p-6 sm:p-8">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent-border bg-accent-soft px-3.5 py-1 text-xs font-semibold text-accent-text">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>Lexicon Admin Command Center</span>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <LexiconLogoBadge size="md" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-accent-border bg-accent-soft px-3.5 py-1 text-xs font-semibold text-accent-text">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Lexicon Admin Command Center</span>
+          </div>
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-4xl">
           Content, AI &amp; Database Overview
@@ -153,7 +159,7 @@ export function AdminDashboardHub({
         </p>
 
         {/* System Status Strip */}
-        <div className="mt-6 grid gap-3 border-t border-line pt-5 sm:grid-cols-3">
+        <div className="mt-6 grid gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-line bg-surface-inset p-4">
             <span className="text-[11px] font-medium text-ink-muted">
               MongoDB Status
@@ -185,6 +191,15 @@ export function AdminDashboardHub({
                 Fallback: {ai.fallbackModel}
               </p>
             )}
+          </div>
+
+          <div className="rounded-2xl border border-line bg-surface-inset p-4">
+            <span className="text-[11px] font-medium text-ink-muted">
+              Synced Device Users
+            </span>
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+              {deviceUserCount}
+            </p>
           </div>
 
           <div className="rounded-2xl border border-line bg-surface-inset p-4">

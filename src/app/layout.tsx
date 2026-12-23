@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { GrammarMetaProvider } from "@/components/GrammarMetaProvider";
+import { UserSyncProvider } from "@/components/UserSyncProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TopProgressBar } from "@/components/TopProgressBar";
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Lexicon — Complete English Grammar (English + বাংলা)",
     description:
       "7-stage, 60-chapter bilingual English grammar studio spanning Pre-A1 to C2.",
@@ -87,6 +88,7 @@ export default function RootLayout({
         </a>
         <ThemeProvider>
           <LanguageProvider>
+            <UserSyncProvider>
             <GrammarMetaProvider>
             <TopProgressBar />
             <Navbar />
@@ -98,6 +100,7 @@ export default function RootLayout({
             <ShortcutsModal />
             <StudioToast />
             </GrammarMetaProvider>
+            </UserSyncProvider>
           </LanguageProvider>
         </ThemeProvider>
       </body>

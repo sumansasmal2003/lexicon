@@ -1,3 +1,5 @@
+import { queueUserStatePatch } from "./user-sync";
+
 export type MistakeSource = "drill" | "mock";
 
 export interface MistakeRecord {
@@ -65,6 +67,7 @@ function saveMistakeMap(map: Record<string, MistakeRecord>) {
   if (!isBrowser()) return;
   try {
     localStorage.setItem(MISTAKES_KEY, JSON.stringify(map));
+    queueUserStatePatch({ mistakes: map });
     emitMistakesUpdated();
   } catch {
     // ignore quota errors
@@ -132,6 +135,7 @@ export function clearAllMistakes() {
   if (!isBrowser()) return;
   try {
     localStorage.removeItem(MISTAKES_KEY);
+    queueUserStatePatch({ mistakes: {} });
     emitMistakesUpdated();
   } catch {
     // ignore
@@ -156,6 +160,7 @@ export function saveMockAttempt(attempt: MockAttemptSummary) {
   const next = [attempt, ...prev].slice(0, 15);
   try {
     localStorage.setItem(MOCK_HISTORY_KEY, JSON.stringify(next));
+    queueUserStatePatch({ mockHistory: next });
   } catch {
     // ignore
   }
@@ -165,6 +170,7 @@ export function clearMockHistory() {
   if (!isBrowser()) return;
   try {
     localStorage.removeItem(MOCK_HISTORY_KEY);
+    queueUserStatePatch({ mockHistory: [] });
   } catch {
     // ignore
   }

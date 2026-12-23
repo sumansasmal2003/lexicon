@@ -6,7 +6,6 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookmarkCheck,
-  BookOpen,
   ChevronDown,
   Database,
   Languages,
@@ -25,6 +24,7 @@ import { useGrammarMeta } from "./GrammarMetaProvider";
 import { NavbarDownloadBookButton } from "@/components/NavbarDownloadBookButton";
 import { ProgressBackupPopover } from "@/components/ProgressBackupPopover";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LexiconLogoBadge } from "./LexiconLogo";
 import {
   MISTAKES_UPDATED_EVENT,
   getMistakeCount,
@@ -137,9 +137,10 @@ function NavbarInner() {
               href="/"
               className="group flex min-w-0 items-center gap-2 pr-1 font-semibold tracking-tight sm:gap-2.5 sm:pl-0.5"
             >
-              <span className="studio-btn-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-105">
-                <BookOpen className="h-3.5 w-3.5" />
-              </span>
+              <LexiconLogoBadge
+                size="sm"
+                className="transition-transform duration-150 group-hover:scale-105"
+              />
               <span className="truncate text-[14.5px] font-bold tracking-[-0.025em] text-ink sm:text-[15px]">
                 Lexicon
               </span>
@@ -595,9 +596,11 @@ function NavbarFallback() {
         aria-hidden="true"
         className="studio-dock mx-auto flex h-[3.25rem] max-w-6xl items-center justify-between gap-2 rounded-full px-2 sm:h-[3.75rem] sm:px-3.5"
       >
-        <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-surface-subtle" />
-          <div className="h-4 w-16 rounded bg-surface-subtle" />
+        <div className="flex items-center gap-2 sm:gap-2.5 sm:pl-0.5">
+          <LexiconLogoBadge size="sm" />
+          <span className="text-[14.5px] font-bold tracking-[-0.025em] text-ink sm:text-[15px]">
+            Lexicon
+          </span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="h-8 w-14 rounded-full bg-surface-inset sm:h-9 sm:w-24" />

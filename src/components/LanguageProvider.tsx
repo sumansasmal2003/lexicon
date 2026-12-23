@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
 
 export type LangMode = "en" | "both" | "bn";
 
@@ -18,7 +19,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<LangMode>("both");
 
   useEffect(() => {
-    const id = window.setTimeout(() => {
+    const syncFromStorage = () => {
       try {
         const stored = localStorage.getItem("grammar-lang") as LangMode | null;
         if (stored === "en" || stored === "both" || stored === "bn") {
@@ -27,13 +28,23 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // ignore storage errors
       }
-    }, 0);
-    return () => window.clearTimeout(id);
+    };
+    const id = window.setTimeout(syncFromStorage, 0);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, syncFromStorage);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, syncFromStorage);
+    };
   }, []);
 
   const setLang = (mode: LangMode) => {
     setLangState(mode);
-    localStorage.setItem("grammar-lang", mode);
+    try {
+      localStorage.setItem("grammar-lang", mode);
+    } catch {
+      // ignore storage errors
+    }
+    queueUserStatePatch({ lang: mode });
   };
 
   return (

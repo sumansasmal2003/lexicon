@@ -17,6 +17,8 @@ interface ThemeContextValue {
   toggleTheme: () => void;
 }
 
+import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
+
 export const THEME_STORAGE_KEY = "lexicon-theme-v3";
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -71,6 +73,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       // ignore storage quota errors
     }
     applyDomTheme(next);
+    queueUserStatePatch({ theme: next });
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -82,6 +85,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         // ignore storage quota errors
       }
       applyDomTheme(next);
+      queueUserStatePatch({ theme: next });
       return next;
     });
   }, []);
@@ -113,10 +117,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const onHydrated = () => {
+      try {
+        const stored = localStorage.getItem(THEME_STORAGE_KEY);
+        if (stored === "light" || stored === "dark") {
+          setThemeState(stored);
+          applyDomTheme(stored);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, onHydrated);
     window.addEventListener("storage", onStorage);
     window.addEventListener("lexicon-toggle-theme", onCustomToggle);
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, onHydrated);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("lexicon-toggle-theme", onCustomToggle);
       window.removeEventListener("keydown", onKeyDown);

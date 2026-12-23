@@ -31,6 +31,7 @@ import type {
   AssistantQuestionRequest,
 } from "@/lib/chapter-assistant-types";
 import { useLanguage } from "../LanguageProvider";
+import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
 const QUICK_COUNTS = [5, 10, 15, 20] as const;
@@ -429,9 +430,9 @@ export function ChapterAiAssistant({
   const hydratedKeyRef = useRef<string | null>(null);
   const storageKey = `lexicon-chapter-ai-v1:${chapter.id}`;
 
-  // Hydrate per-chapter chat history
+  // Hydrate per-chapter chat history (from localStorage & MongoDB sync)
   useEffect(() => {
-    const id = window.setTimeout(() => {
+    const loadHistory = () => {
       try {
         const saved = localStorage.getItem(storageKey);
         if (saved) {
@@ -447,23 +448,32 @@ export function ChapterAiAssistant({
       }
       hydratedKeyRef.current = storageKey;
       setMessages([]);
-    }, 0);
-    return () => window.clearTimeout(id);
+    };
+    const id = window.setTimeout(loadHistory, 0);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, loadHistory);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, loadHistory);
+    };
   }, [storageKey]);
 
-  // Persist per-chapter chat history (after hydration for current key completes)
+  // Persist per-chapter chat history locally & to MongoDB (after hydration completes)
   useEffect(() => {
     if (hydratedKeyRef.current !== storageKey) return;
+    const trimmed = messages.slice(-24);
     try {
-      if (messages.length === 0) {
+      if (trimmed.length === 0) {
         localStorage.removeItem(storageKey);
       } else {
-        localStorage.setItem(storageKey, JSON.stringify(messages.slice(-24)));
+        localStorage.setItem(storageKey, JSON.stringify(trimmed));
       }
     } catch {
       // ignore
     }
-  }, [messages, storageKey]);
+    queueUserStatePatch({
+      chapterAiChatEntry: { chapterId: chapter.id, messages: trimmed },
+    });
+  }, [messages, storageKey, chapter.id]);
 
   // Scroll to newest message & focus input when drawer opens
   useEffect(() => {

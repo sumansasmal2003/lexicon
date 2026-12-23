@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
 import { useTheme } from "./ThemeProvider";
+import { queueUserStatePatch } from "@/lib/user-sync";
 import { showToast } from "./StudioToast";
 import { formatReadingTime } from "@/curriculum/reading-time";
 import type {
@@ -338,6 +339,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       } catch {
         // ignore
       }
+      queueUserStatePatch({ recentJumps: next });
       return next;
     });
   };
@@ -367,6 +369,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     } catch {
       // ignore
     }
+    queueUserStatePatch({ recentJumps: [] });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

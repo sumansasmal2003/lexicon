@@ -33,6 +33,7 @@ import { BiText } from "../BiText";
 import { ModelWritingCard } from "./ModelWritingCard";
 import { FocusTimerPill } from "../FocusTimerPill";
 import { WritingAiFeedbackPanel } from "./WritingAiFeedbackPanel";
+import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
 
 interface Props {
   guide: WritingGuide;
@@ -70,7 +71,7 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
   const draftKey = `lexicon-writing-draft:${guide.slug}`;
 
   useEffect(() => {
-    const id = window.setTimeout(() => {
+    const syncGuide = (resetView: boolean) => {
       try {
         const savedCompleted: string[] = JSON.parse(
           localStorage.getItem(COMPLETED_STORAGE_KEY) || "[]"
@@ -83,12 +84,20 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
       } catch {
         // ignore
       }
-      setActiveModelIdx(0);
-      setShowAllModels(false);
-      setActivePromptIdx(0);
-      setCheckedItems({});
-    }, 0);
-    return () => window.clearTimeout(id);
+      if (resetView) {
+        setActiveModelIdx(0);
+        setShowAllModels(false);
+        setActivePromptIdx(0);
+        setCheckedItems({});
+      }
+    };
+    const id = window.setTimeout(() => syncGuide(true), 0);
+    const onHydrated = () => syncGuide(false);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, onHydrated);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, onHydrated);
+    };
   }, [guide.slug, draftKey]);
 
   const handleDraftChange = (value: string) => {
@@ -98,6 +107,9 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
     } catch {
       // ignore
     }
+    queueUserStatePatch({
+      writingDraftEntry: { slug: guide.slug, text: value },
+    });
   };
 
   const toggleMastered = () => {
@@ -110,6 +122,7 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
         : [...saved, guide.slug];
       localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify(nextList));
       setIsMastered(nextList.includes(guide.slug));
+      queueUserStatePatch({ writingCompleted: nextList });
       window.dispatchEvent(new Event(WRITING_PROGRESS_EVENT));
     } catch {
       // ignore

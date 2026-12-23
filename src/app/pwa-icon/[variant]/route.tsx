@@ -1,4 +1,8 @@
 import { ImageResponse } from "next/og";
+import {
+  LEXICON_LOGO_PATHS,
+  LEXICON_LOGO_VIEWBOX,
+} from "@/components/LexiconLogo";
 
 export async function GET(
   _req: Request,
@@ -7,7 +11,7 @@ export async function GET(
   const { variant } = await context.params;
   const isMaskable = variant === "maskable-512";
   const size = variant === "192" ? 192 : 512;
-  const iconSize = isMaskable ? Math.round(size * 0.44) : Math.round(size * 0.54);
+  const iconSize = isMaskable ? Math.round(size * 0.56) : Math.round(size * 0.68);
   const radius = isMaskable ? 0 : Math.round(size * 0.22);
 
   return new ImageResponse(
@@ -26,15 +30,12 @@ export async function GET(
         <svg
           width={iconSize}
           height={iconSize}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#fafafa"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          viewBox={LEXICON_LOGO_VIEWBOX}
+          fill="#fafafa"
         >
-          <path d="M12 7v14" />
-          <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+          {LEXICON_LOGO_PATHS.map((d, idx) => (
+            <path key={idx} d={d} />
+          ))}
         </svg>
       </div>
     ),

@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  queueUserStatePatch,
+  syncFullLocalStateToCloud,
+  syncResetToCloud,
+} from "./user-sync";
+
 export const STUDY_ACTIVITY_KEY = "lexicon-study-activity-v1";
 export const CHAPTER_NOTES_KEY = "lexicon-chapter-notes-v1";
 export const STUDY_STATS_UPDATED_EVENT = "lexicon-study-stats-updated";
@@ -85,6 +91,7 @@ export function recordStudyActivity(amount = 1) {
     const key = toDateKey(new Date());
     map[key] = (map[key] ?? 0) + amount;
     localStorage.setItem(STUDY_ACTIVITY_KEY, JSON.stringify(map));
+    queueUserStatePatch({ studyActivity: map });
     emitStudyStatsUpdated();
   } catch {
     // ignore quota errors
@@ -195,6 +202,7 @@ export function saveChapterNote(lessonKey: string, text: string) {
       map[lessonKey] = text;
     }
     localStorage.setItem(CHAPTER_NOTES_KEY, JSON.stringify(map));
+    queueUserStatePatch({ chapterNotes: map });
     emitStudyStatsUpdated();
   } catch {
     // ignore quota errors
@@ -315,6 +323,7 @@ export function importAllProgressJSON(raw: string): {
     window.dispatchEvent(new Event("lexicon-mistakes-updated"));
     window.dispatchEvent(new Event("lexicon-writing-progress-updated"));
     emitStudyStatsUpdated();
+    void syncFullLocalStateToCloud("replace");
     return { ok: true, restoredKeys };
   } catch {
     return { ok: false, restoredKeys: 0, error: "Could not parse JSON file." };
@@ -328,10 +337,26 @@ export function resetAllProgress() {
       if (key === "grammar-lang") continue;
       localStorage.removeItem(key);
     }
+    // Clear dynamic writing drafts & textbook AI chats locally too
+    const dynamicKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (
+        k &&
+        (k.startsWith("lexicon-writing-draft:") ||
+          k.startsWith("lexicon-chapter-ai-v1:"))
+      ) {
+        dynamicKeys.push(k);
+      }
+    }
+    for (const k of dynamicKeys) localStorage.removeItem(k);
+    localStorage.removeItem("lexicon-recent-jumps-v1");
+
     window.dispatchEvent(new Event("grammar-progress-updated"));
     window.dispatchEvent(new Event("lexicon-mistakes-updated"));
     window.dispatchEvent(new Event("lexicon-writing-progress-updated"));
     emitStudyStatsUpdated();
+    void syncResetToCloud();
   } catch {
     // ignore
   }

@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { getGrammarStagesFromDb } from "@/lib/grammar-db";
 import { getWritingHubFromDb } from "@/lib/writing-db";
 import { connectDB, isMongoConfigured } from "@/lib/mongodb";
 import Chapter from "@/models/Chapter";
 import ClassInfo from "@/models/ClassInfo";
 import { getSiteUrl } from "@/lib/site-config";
-import { connection } from "next/server";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();

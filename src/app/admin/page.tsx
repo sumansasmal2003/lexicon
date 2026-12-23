@@ -7,6 +7,7 @@ import { getTextbooksHubData } from "@/lib/textbooks";
 import { getAiProviderStatus } from "@/lib/ai";
 import { connectDB, isMongoConfigured } from "@/lib/mongodb";
 import TestPaper from "@/models/TestPaper";
+import DeviceUser from "@/models/DeviceUser";
 import {
   AdminDashboardHub,
   type AdminSavedPaperItem,
@@ -28,13 +29,15 @@ async function AdminHubContent() {
   ]);
 
   let papers: AdminSavedPaperItem[] = [];
+  let deviceUserCount = 0;
   if (isMongoConfigured()) {
     try {
       await connectDB();
-      const docs = await TestPaper.find({})
-        .sort({ createdAt: -1 })
-        .limit(20)
-        .lean();
+      const [docs, userCount] = await Promise.all([
+        TestPaper.find({}).sort({ createdAt: -1 }).limit(20).lean(),
+        DeviceUser.countDocuments(),
+      ]);
+      deviceUserCount = userCount;
       papers = docs.map((d) => ({
         id: String(d._id),
         title: String(d.title ?? "Untitled Paper"),
@@ -58,6 +61,7 @@ async function AdminHubContent() {
       classCount={hub.classes.length}
       chapterCount={chapterCount}
       initialPapers={papers}
+      deviceUserCount={deviceUserCount}
       ai={getAiProviderStatus()}
     />
   );

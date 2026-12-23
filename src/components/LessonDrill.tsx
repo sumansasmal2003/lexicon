@@ -14,6 +14,7 @@ import { BiText } from "./BiText";
 import { useLanguage } from "./LanguageProvider";
 import { recordMistake } from "@/lib/mistake-store";
 import { recordStudyActivity } from "@/lib/study-stats";
+import { queueUserStatePatch } from "@/lib/user-sync";
 import { showToast } from "./StudioToast";
 
 interface Props {
@@ -49,10 +50,12 @@ export function LessonDrill({ lessonKey, questions }: Props) {
         localStorage.getItem("grammar-completed") || "[]"
       );
       if (!existing.includes(lessonKey)) {
+        const nextCompleted = [...existing, lessonKey];
         localStorage.setItem(
           "grammar-completed",
-          JSON.stringify([...existing, lessonKey])
+          JSON.stringify(nextCompleted)
         );
+        queueUserStatePatch({ grammarCompleted: nextCompleted });
         window.dispatchEvent(new Event("grammar-progress-updated"));
       }
       recordStudyActivity(1);

@@ -49,6 +49,8 @@ type FontScale = "sm" | "base" | "lg";
 type BilingualLayout = "stacked" | "split";
 type SectionFilter = "all" | "reading" | "activities" | "writings";
 
+import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
+
 const COMPLETED_KEY = "lexicon-textbook-completed-v1";
 const FONT_KEY = "lexicon-textbook-font-v1";
 
@@ -109,7 +111,7 @@ export function TextbookChapterReader({
     speechSupportedRef.current =
       typeof window !== "undefined" && "speechSynthesis" in window;
 
-    const id = window.setTimeout(() => {
+    const syncChapterPrefs = () => {
       try {
         const savedDone: string[] = JSON.parse(
           localStorage.getItem(COMPLETED_KEY) || "[]"
@@ -123,10 +125,13 @@ export function TextbookChapterReader({
       } catch {
         // ignore
       }
-    }, 0);
+    };
+    const id = window.setTimeout(syncChapterPrefs, 0);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, syncChapterPrefs);
 
     return () => {
       window.clearTimeout(id);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, syncChapterPrefs);
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -165,6 +170,7 @@ export function TextbookChapterReader({
     } catch {
       // ignore
     }
+    queueUserStatePatch({ textbookFont: scale });
   };
 
   const toggleCompleted = () => {
@@ -177,6 +183,7 @@ export function TextbookChapterReader({
         : [...saved, chapter.id];
       localStorage.setItem(COMPLETED_KEY, JSON.stringify(next));
       setIsCompleted(next.includes(chapter.id));
+      queueUserStatePatch({ textbookCompleted: next });
     } catch {
       // ignore
     }

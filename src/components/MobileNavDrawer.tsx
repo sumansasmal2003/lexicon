@@ -7,9 +7,16 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BookmarkCheck,
   BookMarked,
+  Check,
   CheckCircle2,
+  Cloud,
+  CloudOff,
+  Copy,
   Database,
+  Link2,
+  Loader2,
   PenTool,
+  RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
@@ -21,6 +28,9 @@ import { getMistakeCount } from "@/lib/mistake-store";
 import { useGrammarMeta } from "./GrammarMetaProvider";
 import { LangMode, useLanguage } from "./LanguageProvider";
 import { ThemeToggle } from "./ThemeToggle";
+import { LexiconLogoBadge } from "./LexiconLogo";
+import { useUserSync } from "./UserSyncProvider";
+import { showToast } from "./StudioToast";
 
 interface Props {
   open: boolean;
@@ -37,9 +47,21 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
   const pathname = usePathname();
   const { lang, setLang } = useLanguage();
   const { stages: CURRICULUM_STAGES, totalLessons } = useGrammarMeta();
+  const {
+    deviceId,
+    status: syncStatus,
+    connected: syncConnected,
+    syncNow,
+    linkDevice,
+    restoreHardwareDevice,
+  } = useUserSync();
   const [completed, setCompleted] = useState<string[]>([]);
   const [mistakeCount, setMistakeCount] = useState(0);
   const [filterText, setFilterText] = useState("");
+  const [copiedDeviceId, setCopiedDeviceId] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkInput, setLinkInput] = useState("");
+  const [linking, setLinking] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -89,13 +111,16 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
           >
             {/* Header */}
             <div className="flex h-16 items-center justify-between border-b border-line px-4">
-              <div>
-                <span className="block text-sm font-bold text-ink">
-                  {lang === "bn" ? "সম্পূর্ণ পাঠ্যক্রম" : "Curriculum"}
-                </span>
-                <span className="font-mono text-[11px] text-ink-muted">
-                  {completed.length}/{totalLessons} ({progressPct}%)
-                </span>
+              <div className="flex items-center gap-2.5">
+                <LexiconLogoBadge size="sm" />
+                <div>
+                  <span className="block text-sm font-bold leading-tight text-ink">
+                    Lexicon
+                  </span>
+                  <span className="font-mono text-[11px] text-ink-muted">
+                    {completed.length}/{totalLessons} ({progressPct}%)
+                  </span>
+                </div>
               </div>
               <button
                 type="button"
@@ -135,6 +160,144 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
               </div>
 
               <ThemeToggle variant="segmented" />
+
+              {/* Mobile Device Sync & Link Card */}
+              <div className="rounded-xl border border-line bg-surface-inset p-2.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                    {syncStatus === "syncing" ? (
+                      <Loader2 className="h-3 w-3 animate-spin text-amber-600 dark:text-amber-400" />
+                    ) : syncConnected ? (
+                      <Cloud className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <CloudOff className="h-3 w-3 text-ink-muted" />
+                    )}
+                    <span>
+                      {syncStatus === "syncing"
+                        ? "Syncing..."
+                        : syncConnected
+                          ? "MongoDB Synced"
+                          : "Local Only"}
+                    </span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={syncStatus === "syncing"}
+                      onClick={async () => {
+                        const ok = await syncNow();
+                        showToast(
+                          ok ? "Synced with MongoDB" : "Database offline",
+                          ok ? "success" : "warn"
+                        );
+                      }}
+                      aria-label="Sync progress now"
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink disabled:opacity-45"
+                    >
+                      <RefreshCw
+                        className={`h-3 w-3 ${syncStatus === "syncing" ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!deviceId}
+                      onClick={async () => {
+                        if (!deviceId) return;
+                        try {
+                          await navigator.clipboard.writeText(deviceId);
+                          setCopiedDeviceId(true);
+                          showToast("Device ID copied", "success");
+                          window.setTimeout(() => setCopiedDeviceId(false), 1800);
+                        } catch {
+                          showToast("Could not copy Device ID", "warn");
+                        }
+                      }}
+                      aria-label="Copy Device ID"
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink disabled:opacity-45"
+                    >
+                      {copiedDeviceId ? (
+                        <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <p className="mt-1 truncate font-mono text-[10.5px] text-ink-muted">
+                  ID: <span className="font-semibold text-ink">{deviceId || "..."}</span>
+                </p>
+                {!linkOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setLinkOpen(true)}
+                    className="mt-1.5 inline-flex items-center gap-1 text-[10.5px] font-semibold text-ink-muted hover:text-ink"
+                  >
+                    <Link2 className="h-3 w-3" />
+                    <span>
+                      {lang === "bn"
+                        ? "অন্য ডিভাইস ID লিঙ্ক করুন"
+                        : "Link another device ID"}
+                    </span>
+                  </button>
+                ) : (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!linkInput.trim() || linking) return;
+                      setLinking(true);
+                      const res = await linkDevice(linkInput.trim());
+                      setLinking(false);
+                      if (res.ok) {
+                        setLinkInput("");
+                        setLinkOpen(false);
+                        showToast("Device linked & progress loaded!", "success");
+                      } else {
+                        showToast(res.error || "Invalid Device ID", "warn");
+                      }
+                    }}
+                    className="mt-2 space-y-1.5 border-t border-line pt-2"
+                  >
+                    <input
+                      value={linkInput}
+                      onChange={(e) => setLinkInput(e.target.value)}
+                      placeholder="Paste dev_... ID"
+                      className="w-full rounded-lg border border-line bg-surface px-2 py-1 font-mono text-[11px] text-ink outline-none focus:border-line-strong"
+                    />
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        disabled={linking}
+                        onClick={async () => {
+                          setLinking(true);
+                          await restoreHardwareDevice();
+                          setLinking(false);
+                          setLinkOpen(false);
+                          showToast("Restored this device's ID", "success");
+                        }}
+                        className="text-[10px] text-ink-muted underline hover:text-ink"
+                      >
+                        Own device
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setLinkOpen(false)}
+                          className="px-1.5 py-0.5 text-[10px] text-ink-muted hover:text-ink"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={linking || !linkInput.trim()}
+                          className="studio-btn-primary rounded-md px-2 py-0.5 text-[10px] font-semibold disabled:opacity-45"
+                        >
+                          {linking ? "..." : "Link"}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </div>
 
               <Link
                 href="/textbooks"

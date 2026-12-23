@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
 import type { WritingCategoryMeta, WritingGuide } from "@/writing/types";
+import { LexiconLogoMark } from "@/components/LexiconLogo";
 
 interface Props {
   categories: WritingCategoryMeta[];
@@ -92,9 +93,14 @@ export function WritingBookDocument({
       <article className="mx-auto max-w-[210mm] space-y-12 px-6 py-10 sm:px-10 print:max-w-none print:p-0">
         {/* Cover Page */}
         <header className="flex min-h-[220px] flex-col justify-between rounded-3xl border border-line bg-surface p-10 text-center print:break-after-page print:rounded-none print:border-0 print:py-28">
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-ink-muted">
-            Lexicon Grammar Mastery · Reference Compendium
-          </p>
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line-strong bg-surface-inset text-ink print:border-black/20 print:bg-white print:text-black">
+              <LexiconLogoMark className="h-7 w-7" />
+            </div>
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-ink-muted">
+              Lexicon Grammar Mastery · Reference Compendium
+            </p>
+          </div>
           <div>
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
               Complete English Writing Studio

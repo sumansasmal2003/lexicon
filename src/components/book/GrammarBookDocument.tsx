@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  BookOpen,
   Printer,
   ArrowLeft,
   CheckCircle2,
@@ -23,6 +22,7 @@ import {
   TextLike,
 } from "@/curriculum/book-utils";
 import { BookWidgetTables } from "./BookWidgetTables";
+import { LexiconLogoMark } from "@/components/LexiconLogo";
 import {
   calculateLessonReadingTime,
   formatTotalStudyDuration,
@@ -268,8 +268,8 @@ export function GrammarBookDocument({
 
           <div className="relative z-10 flex items-center justify-between pt-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-widest uppercase text-sky-200">
-              <BookOpen className="h-3.5 w-3.5" />
-              Complete Reference Compendium
+              <LexiconLogoMark className="h-4 w-4" />
+              Lexicon · Complete Reference Compendium
             </div>
             <span className="text-xs font-medium tracking-widest uppercase text-slate-400">
               CEFR {coverCefrBadge}
@@ -277,6 +277,7 @@ export function GrammarBookDocument({
           </div>
 
           <div className="relative z-10 my-auto py-12">
+            <LexiconLogoMark className="mb-6 h-12 w-12 text-white" />
             <div className="mb-5 h-1 w-20 bg-sky-400" />
             <h1 className="book-serif text-4xl leading-[1.14] font-bold tracking-tight text-white sm:text-5xl">
               {scopeTitle ? (
