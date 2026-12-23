@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB, isMongoConfigured } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/admin-auth";
-import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { checkRateLimitAsync, rateLimitResponse } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 import {
@@ -113,7 +113,7 @@ export async function POST(req: Request) {
   const authError = requireAdmin(req);
   if (authError) return authError;
 
-  const rl = checkRateLimit(req, "admin-scan", 15, 5 * 60_000);
+  const rl = await checkRateLimitAsync(req, "admin-scan", 15, 5 * 60_000);
   if (!rl.allowed) return rateLimitResponse(rl);
 
   if (!isMongoConfigured()) {

@@ -11,6 +11,8 @@ import { TopProgressBar } from "@/components/TopProgressBar";
 import { StudioToast } from "@/components/StudioToast";
 import { ShortcutsModal } from "@/components/ShortcutsModal";
 import { MobileTabBar } from "@/components/MobileTabBar";
+import { PwaManager } from "@/components/PwaManager";
+import { DeviceLinkListener } from "@/components/DeviceLinkListener";
 import { getSiteUrl } from "@/lib/site-config";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -98,6 +100,8 @@ export default function RootLayout({
             <Footer />
             <MobileTabBar />
             <ShortcutsModal />
+            <DeviceLinkListener />
+            <PwaManager />
             <StudioToast />
             </GrammarMetaProvider>
             </UserSyncProvider>

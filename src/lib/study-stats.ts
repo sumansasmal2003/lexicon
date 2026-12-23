@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  DAILY_GOAL_KEY,
+  EXAM_TARGET_KEY,
   queueUserStatePatch,
   syncFullLocalStateToCloud,
   syncResetToCloud,
 } from "./user-sync";
+import type { ExamTarget } from "./user-state-types";
 
 export const STUDY_ACTIVITY_KEY = "lexicon-study-activity-v1";
 export const CHAPTER_NOTES_KEY = "lexicon-chapter-notes-v1";
@@ -20,6 +23,11 @@ export const BACKUP_KEYS = [
   "lexicon-textbook-completed-v1",
   "lexicon-study-activity-v1",
   "lexicon-chapter-notes-v1",
+  "lexicon-writing-evals-v1",
+  "lexicon-last-lesson-v1",
+  "lexicon-daily-goal-v1",
+  "lexicon-exam-target-v1",
+  "lexicon-speech-prefs-v1",
 ] as const;
 
 export interface HeatmapCell {
@@ -66,6 +74,77 @@ function formatReadableDate(d: Date): string {
 export function emitStudyStatsUpdated() {
   if (isBrowser()) {
     window.dispatchEvent(new Event(STUDY_STATS_UPDATED_EVENT));
+  }
+}
+
+export function getTodayActivityCount(): number {
+  const map = getStudyActivityMap();
+  return Math.max(0, Number(map[toDateKey(new Date())] ?? 0));
+}
+
+export function getDailyGoal(): number {
+  if (!isBrowser()) return 5;
+  try {
+    const raw = Number(localStorage.getItem(DAILY_GOAL_KEY));
+    if (Number.isFinite(raw) && raw >= 1 && raw <= 50) {
+      return Math.round(raw);
+    }
+  } catch {
+    // ignore
+  }
+  return 5;
+}
+
+export function setDailyGoal(goal: number) {
+  if (!isBrowser()) return;
+  const clamped = Math.max(1, Math.min(50, Math.round(goal)));
+  try {
+    localStorage.setItem(DAILY_GOAL_KEY, String(clamped));
+    queueUserStatePatch({ dailyGoal: clamped });
+    emitStudyStatsUpdated();
+  } catch {
+    // ignore
+  }
+}
+
+export function getExamTarget(): ExamTarget | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = localStorage.getItem(EXAM_TARGET_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ExamTarget>;
+    if (
+      parsed &&
+      typeof parsed.name === "string" &&
+      parsed.name.trim() &&
+      typeof parsed.date === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
+    ) {
+      return { name: parsed.name.trim(), date: parsed.date };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function setExamTarget(target: ExamTarget | null) {
+  if (!isBrowser()) return;
+  try {
+    if (!target) {
+      localStorage.removeItem(EXAM_TARGET_KEY);
+      queueUserStatePatch({ examTarget: null });
+    } else {
+      const clean: ExamTarget = {
+        name: target.name.trim().slice(0, 80),
+        date: target.date.trim(),
+      };
+      localStorage.setItem(EXAM_TARGET_KEY, JSON.stringify(clean));
+      queueUserStatePatch({ examTarget: clean });
+    }
+    emitStudyStatsUpdated();
+  } catch {
+    // ignore
   }
 }
 
@@ -344,7 +423,8 @@ export function resetAllProgress() {
       if (
         k &&
         (k.startsWith("lexicon-writing-draft:") ||
-          k.startsWith("lexicon-chapter-ai-v1:"))
+          k.startsWith("lexicon-chapter-ai-v1:") ||
+          k.startsWith("lexicon-grammar-ai-v1:"))
       ) {
         dynamicKeys.push(k);
       }

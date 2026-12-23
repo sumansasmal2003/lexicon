@@ -1,3 +1,6 @@
+import fs from "fs";
+import path from "path";
+import { createRequire } from "module";
 import {
   PDFDocument,
   PageSizes,
@@ -178,20 +181,95 @@ const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
 const [PAGE_W, PAGE_H] = PageSizes.A4;
 const MARKS_COL_W = 48;
 
-// Print-Friendly Editorial Palette (Deep Slate + Prussian Cobalt)
-const COLOR_INK = rgb(0.06, 0.09, 0.16);
-const COLOR_BODY = rgb(0.18, 0.23, 0.31);
-const COLOR_MUTED = rgb(0.39, 0.45, 0.55);
-const COLOR_ACCENT = rgb(0.06, 0.30, 0.51);
-const COLOR_LINE = rgb(0.80, 0.84, 0.89);
-const COLOR_LINE_STRONG = rgb(0.28, 0.33, 0.41);
-const COLOR_SEC_BG = rgb(0.95, 0.97, 0.99);
-const COLOR_PASSAGE_BG = rgb(0.97, 0.98, 0.99);
+// Print-Friendly Monochrome Editorial Palette (Obsidian Carbon + Neutral Grays)
+const COLOR_INK = rgb(0.05, 0.05, 0.05);
+const COLOR_BODY = rgb(0.18, 0.18, 0.18);
+const COLOR_MUTED = rgb(0.42, 0.42, 0.42);
+const COLOR_ACCENT = rgb(0.08, 0.08, 0.08);
+const COLOR_LINE = rgb(0.82, 0.82, 0.82);
+const COLOR_LINE_STRONG = rgb(0.25, 0.25, 0.25);
+const COLOR_SEC_BG = rgb(0.95, 0.95, 0.95);
+const COLOR_PASSAGE_BG = rgb(0.975, 0.975, 0.975);
 const COLOR_ANS_BG = rgb(0.93, 0.98, 0.95);
 const COLOR_ANS_BORDER = rgb(0.16, 0.62, 0.39);
 const COLOR_ANS_INK = rgb(0.07, 0.33, 0.20);
 
-function sanitizeWinAnsi(input: string): string {
+const BENGALI_CHAR_RE = /[\u0980-\u09FF\u0964\u0965]/;
+const BENGALI_RUN_RE = /([\u0980-\u09FF\u0964\u0965\u200C\u200D]+)/g;
+
+interface BengaliFontAssets {
+  regular: Uint8Array;
+  bold: Uint8Array;
+}
+
+let cachedBengaliFonts: BengaliFontAssets | null | undefined;
+let cachedFontkit: unknown | null | undefined;
+
+function resolveBundledFontPath(filename: string): string | null {
+  const candidates = [
+    path.join(process.cwd(), "src", "lib", "fonts", filename),
+    path.join(process.cwd(), "lib", "fonts", filename),
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch {
+      // ignore
+    }
+  }
+  return null;
+}
+
+function loadBundledBengaliFonts(): BengaliFontAssets | null {
+  if (cachedBengaliFonts !== undefined) return cachedBengaliFonts;
+  try {
+    const regPath = resolveBundledFontPath("NotoSansBengali-Regular.ttf");
+    const boldPath = resolveBundledFontPath("NotoSansBengali-Bold.ttf");
+    if (!regPath) {
+      cachedBengaliFonts = null;
+      return null;
+    }
+    const regular = new Uint8Array(fs.readFileSync(regPath));
+    const bold = boldPath ? new Uint8Array(fs.readFileSync(boldPath)) : regular;
+    cachedBengaliFonts = { regular, bold };
+    return cachedBengaliFonts;
+  } catch {
+    cachedBengaliFonts = null;
+    return null;
+  }
+}
+
+function loadOptionalFontkit(): unknown | null {
+  if (cachedFontkit !== undefined) return cachedFontkit;
+  try {
+    const req = createRequire(import.meta.url);
+    const pkgName = ["@pdf-lib", "fontkit"].join("/");
+    const mod = req(pkgName) as { default?: unknown } | undefined;
+    cachedFontkit = mod?.default ?? mod ?? null;
+    return cachedFontkit;
+  } catch {
+    cachedFontkit = null;
+    return null;
+  }
+}
+
+export interface BengaliPdfFontStatus {
+  fontFilesPresent: boolean;
+  fontkitInstalled: boolean;
+  ready: boolean;
+}
+
+export function getBengaliPdfFontStatus(): BengaliPdfFontStatus {
+  const fontFilesPresent = Boolean(loadBundledBengaliFonts());
+  const fontkitInstalled = Boolean(loadOptionalFontkit());
+  return {
+    fontFilesPresent,
+    fontkitInstalled,
+    ready: fontFilesPresent && fontkitInstalled,
+  };
+}
+
+function sanitizeWinAnsi(input: string, allowBengali = false): string {
   if (!input) return "";
   const mapped = input
     .replace(/\r\n/g, "\n")
@@ -221,11 +299,18 @@ function sanitizeWinAnsi(input: string): string {
   let out = "";
   for (let i = 0; i < mapped.length; i++) {
     const code = mapped.charCodeAt(i);
-    if (
+    const isLatinOk =
       code === 10 ||
       (code >= 32 && code <= 126) ||
-      (code >= 160 && code <= 255)
-    ) {
+      (code >= 160 && code <= 255);
+    const isBengaliOk =
+      allowBengali &&
+      ((code >= 0x0980 && code <= 0x09ff) ||
+        code === 0x0964 ||
+        code === 0x0965 ||
+        code === 0x200c ||
+        code === 0x200d);
+    if (isLatinOk || isBengaliOk) {
       out += mapped[i];
     }
   }
@@ -266,8 +351,8 @@ function formatGroupMarksLabel(questions: { marks?: number }[]): string {
  * Converts multi-line vertical "Hints:\n- A\n- B\n- C" blocks inside Writing
  * questions into crisp inline exam hints: "Hints: A - B - C" (saves ~10 lines!).
  */
-function compactQuestionText(text: string, sectionType: string): string {
-  const safe = sanitizeWinAnsi(text);
+function compactQuestionText(text: string, sectionType: string, allowBengali = false): string {
+  const safe = sanitizeWinAnsi(text, allowBengali);
   if (sectionType !== "WRITING") return safe;
 
   // Match "Hints:" followed by newline-separated bullet items
@@ -287,8 +372,8 @@ function compactQuestionText(text: string, sectionType: string): string {
 /**
  * Compacts excessive empty lines inside prose passages while preserving poem stanzas.
  */
-function normalizePassageText(raw: string): string {
-  const safe = sanitizeWinAnsi(raw);
+function normalizePassageText(raw: string, allowBengali = false): string {
+  const safe = sanitizeWinAnsi(raw, allowBengali);
   const lines = safe.split("\n").map((l) => l.trim());
   const collapsed: string[] = [];
   let lastEmpty = false;
@@ -309,13 +394,109 @@ function normalizePassageText(raw: string): string {
   return collapsed.join("\n");
 }
 
+interface PdfContext {
+  doc: PDFDocument;
+  page: PDFPage;
+  y: number;
+  p: DensityPreset;
+  contentW: number;
+  qTextMaxW: number;
+  times: PDFFont;
+  timesBold: PDFFont;
+  timesItalic: PDFFont;
+  sans: PDFFont;
+  sansBold: PDFFont;
+  bengali?: PDFFont;
+  bengaliBold?: PDFFont;
+}
+
+function splitScriptRuns(
+  text: string
+): { text: string; isBengali: boolean }[] {
+  if (!BENGALI_CHAR_RE.test(text)) {
+    return [{ text, isBengali: false }];
+  }
+  const parts = text.split(BENGALI_RUN_RE);
+  const runs: { text: string; isBengali: boolean }[] = [];
+  for (const part of parts) {
+    if (!part) continue;
+    runs.push({ text: part, isBengali: BENGALI_CHAR_RE.test(part) });
+  }
+  return runs;
+}
+
+function getBengaliFontForBase(ctx: PdfContext, baseFont: PDFFont): PDFFont | undefined {
+  if (baseFont === ctx.timesBold || baseFont === ctx.sansBold) {
+    return ctx.bengaliBold ?? ctx.bengali;
+  }
+  return ctx.bengali;
+}
+
+function measureRichText(
+  ctx: PdfContext,
+  text: string,
+  baseFont: PDFFont,
+  size: number
+): number {
+  const allowBn = Boolean(ctx.bengali);
+  const safe = sanitizeWinAnsi(text, allowBn);
+  if (!safe) return 0;
+  if (!allowBn || !BENGALI_CHAR_RE.test(safe)) {
+    return baseFont.widthOfTextAtSize(safe, size);
+  }
+  const bnFont = getBengaliFontForBase(ctx, baseFont) ?? baseFont;
+  let total = 0;
+  for (const run of splitScriptRuns(safe)) {
+    const f = run.isBengali ? bnFont : baseFont;
+    total += f.widthOfTextAtSize(run.text, size);
+  }
+  return total;
+}
+
+function drawRichText(
+  ctx: PdfContext,
+  page: PDFPage,
+  text: string,
+  opts: {
+    x: number;
+    y: number;
+    size: number;
+    font: PDFFont;
+    color: ReturnType<typeof rgb>;
+  }
+): void {
+  const allowBn = Boolean(ctx.bengali);
+  const safe = sanitizeWinAnsi(text, allowBn);
+  if (!safe) return;
+
+  if (!allowBn || !BENGALI_CHAR_RE.test(safe)) {
+    page.drawText(safe, opts);
+    return;
+  }
+
+  const bnFont = getBengaliFontForBase(ctx, opts.font) ?? opts.font;
+  let cursorX = opts.x;
+  for (const run of splitScriptRuns(safe)) {
+    const f = run.isBengali ? bnFont : opts.font;
+    page.drawText(run.text, {
+      x: cursorX,
+      y: opts.y,
+      size: opts.size,
+      font: f,
+      color: opts.color,
+    });
+    cursorX += f.widthOfTextAtSize(run.text, opts.size);
+  }
+}
+
 function wrapText(
+  ctx: PdfContext,
   text: string,
   font: PDFFont,
   size: number,
   maxWidth: number
 ): string[] {
-  const safe = sanitizeWinAnsi(text);
+  const safe = sanitizeWinAnsi(text, Boolean(ctx.bengali));
   const rawParagraphs = safe.split("\n");
   const allLines: string[] = [];
 
@@ -331,17 +512,17 @@ function wrapText(
 
     for (const word of words) {
       const candidate = currentLine ? `${currentLine} ${word}` : word;
-      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      if (measureRichText(ctx, candidate, font, size) <= maxWidth) {
         currentLine = candidate;
       } else {
         if (currentLine) {
           allLines.push(currentLine);
           currentLine = "";
         }
-        if (font.widthOfTextAtSize(word, size) > maxWidth) {
+        if (measureRichText(ctx, word, font, size) > maxWidth) {
           let chunk = "";
           for (const ch of word) {
-            if (font.widthOfTextAtSize(chunk + ch, size) <= maxWidth) {
+            if (measureRichText(ctx, chunk + ch, font, size) <= maxWidth) {
               chunk += ch;
             } else {
               if (chunk) allLines.push(chunk);
@@ -363,20 +544,6 @@ function wrapText(
   return allLines;
 }
 
-interface PdfContext {
-  doc: PDFDocument;
-  page: PDFPage;
-  y: number;
-  p: DensityPreset;
-  contentW: number;
-  qTextMaxW: number;
-  times: PDFFont;
-  timesBold: PDFFont;
-  timesItalic: PDFFont;
-  sans: PDFFont;
-  sansBold: PDFFont;
-}
-
 function addFreshPage(ctx: PdfContext): void {
   ctx.page = ctx.doc.addPage([PAGE_W, PAGE_H]);
   ctx.y = PAGE_H - ctx.p.marginTop;
@@ -395,12 +562,12 @@ function drawCenteredText(
   size: number,
   color = COLOR_INK
 ): void {
-  const lines = wrapText(text, font, size, ctx.contentW);
+  const lines = wrapText(ctx, text, font, size, ctx.contentW);
   const lineH = size * 1.28;
   for (const line of lines) {
     ensureSpace(ctx, lineH);
-    const w = font.widthOfTextAtSize(line, size);
-    ctx.page.drawText(line, {
+    const w = measureRichText(ctx, line, font, size);
+    drawRichText(ctx, ctx.page, line, {
       x: (PAGE_W - w) / 2,
       y: ctx.y - size,
       size,
@@ -464,18 +631,18 @@ function drawExamHeader(
 
   // Time (Left) & Full Marks (Right)
   ensureSpace(ctx, 18);
-  const timeText = sanitizeWinAnsi(`Time: ${paper.time || "2 Hours 30 Minutes"}`);
-  const marksText = sanitizeWinAnsi(`Full Marks: ${paper.totalMarks}`);
-  const marksW = ctx.timesBold.widthOfTextAtSize(marksText, p.metaSize);
+  const timeText = sanitizeWinAnsi(`Time: ${paper.time || "2 Hours 30 Minutes"}`, Boolean(ctx.bengali));
+  const marksText = sanitizeWinAnsi(`Full Marks: ${paper.totalMarks}`, Boolean(ctx.bengali));
+  const marksW = measureRichText(ctx, marksText, ctx.timesBold, p.metaSize);
 
-  ctx.page.drawText(timeText, {
+  drawRichText(ctx, ctx.page, timeText, {
     x: p.marginX,
     y: ctx.y - p.metaSize,
     size: p.metaSize,
     font: ctx.timesBold,
     color: COLOR_INK,
   });
-  ctx.page.drawText(marksText, {
+  drawRichText(ctx, ctx.page, marksText, {
     x: PAGE_W - p.marginX - marksW,
     y: ctx.y - p.metaSize,
     size: p.metaSize,
@@ -543,7 +710,7 @@ function drawExamHeader(
   const note = opts.isAnswerKey
     ? "Confidential Teacher's Marking Scheme & Model Solutions. Verify supporting statements and key points."
     : "General Instructions: Read all passages carefully before answering. Figures in the right-hand margin indicate full marks.";
-  const noteLines = wrapText(note, ctx.timesItalic, p.noteSize, ctx.contentW);
+  const noteLines = wrapText(ctx, note, ctx.timesItalic, p.noteSize, ctx.contentW);
   for (const line of noteLines) {
     ctx.page.drawText(line, {
       x: p.marginX,
@@ -570,15 +737,15 @@ function drawPassageBox(
   const fontSize = p.passageSize;
   const lineH = p.passageLineH;
 
-  const normalized = normalizePassageText(passageText);
-  const lines = wrapText(normalized, ctx.times, fontSize, innerW);
+  const normalized = normalizePassageText(passageText, Boolean(ctx.bengali));
+  const lines = wrapText(ctx, normalized, ctx.times, fontSize, innerW);
   if (lines.length === 0) return;
 
   // Compact paragraph break height (half-line for blank lines instead of full line!)
   const getLineStep = (line: string) => (line === "" ? lineH * 0.45 : lineH);
 
   ensureSpace(ctx, 36);
-  ctx.page.drawText(sanitizeWinAnsi(leadLabel), {
+  drawRichText(ctx, ctx.page, leadLabel, {
     x: p.marginX,
     y: ctx.y - (fontSize - 0.3),
     size: fontSize - 0.3,
@@ -644,7 +811,7 @@ function drawPassageBox(
     let lineY = ctx.y - padY;
     for (const line of chunk) {
       if (line) {
-        ctx.page.drawText(line, {
+        drawRichText(ctx, ctx.page, line, {
           x: p.marginX + padX,
           y: lineY - fontSize,
           size: fontSize,
@@ -678,11 +845,11 @@ function drawAnswerBox(
   const lineH = p.ansLineH;
 
   const combinedLines: { text: string; italic?: boolean }[] = [];
-  const ansLines = wrapText(`Ans: ${answerText}`, ctx.times, fontSize, innerW);
+  const ansLines = wrapText(ctx, `Ans: ${answerText}`, ctx.times, fontSize, innerW);
   for (const l of ansLines) combinedLines.push({ text: l, italic: false });
 
   if (explanation?.trim()) {
-    const noteLines = wrapText(
+    const noteLines = wrapText(ctx, 
       `Note: ${explanation.trim()}`,
       ctx.timesItalic,
       fontSize - 0.4,
@@ -716,7 +883,7 @@ function drawAnswerBox(
     let lineY = ctx.y - padY - fontSize;
     for (const item of chunk) {
       if (item.text) {
-        ctx.page.drawText(item.text, {
+        drawRichText(ctx, ctx.page, item.text, {
           x: boxX + padX,
           y: lineY,
           size: item.italic ? fontSize - 0.4 : fontSize,
@@ -768,7 +935,8 @@ function renderPaperBody(
     });
 
     const secHeading = sanitizeWinAnsi(
-      `SECTION ${secLetter} (${section.type})  -  ${section.title}`
+      `SECTION ${secLetter} (${section.type})  -  ${section.title}`,
+      Boolean(ctx.bengali)
     );
     const marksLabel = sanitizeWinAnsi(`[${secMarks} Marks]`);
     const marksW = ctx.sansBold.widthOfTextAtSize(
@@ -780,14 +948,14 @@ function renderPaperBody(
     let displayHeading = secHeading;
     while (
       displayHeading.length > 10 &&
-      ctx.sansBold.widthOfTextAtSize(displayHeading, p.bannerFontSize) >
+      measureRichText(ctx, displayHeading, ctx.sansBold, p.bannerFontSize) >
         maxHeadW
     ) {
       displayHeading = displayHeading.slice(0, -4) + "...";
     }
 
     const bannerTextY = ctx.y - (p.bannerH + p.bannerFontSize) / 2 + 1.5;
-    ctx.page.drawText(displayHeading, {
+    drawRichText(ctx, ctx.page, displayHeading, {
       x: p.marginX + 9,
       y: bannerTextY,
       size: p.bannerFontSize,
@@ -819,8 +987,8 @@ function renderPaperBody(
 
       if (grp.instruction?.trim()) {
         const cleanedInst = cleanGroupInstruction(grp.instruction);
-        const instText = sanitizeWinAnsi(`${gIdx + 1}. ${cleanedInst}`);
-        const instLines = wrapText(
+        const instText = sanitizeWinAnsi(`${gIdx + 1}. ${cleanedInst}`, Boolean(ctx.bengali));
+        const instLines = wrapText(ctx, 
           instText,
           ctx.timesBold,
           p.instSize,
@@ -836,7 +1004,7 @@ function renderPaperBody(
 
         instLines.forEach((line, li) => {
           ensureSpace(ctx, p.instLineH + 2);
-          ctx.page.drawText(line, {
+          drawRichText(ctx, ctx.page, line, {
             x: p.marginX,
             y: ctx.y - p.instSize,
             size: p.instSize,
@@ -865,8 +1033,8 @@ function renderPaperBody(
       grp.questions.forEach((q, qi) => {
         const label = `(${String.fromCharCode(97 + qi)})`;
         const qIndent = 18;
-        const formattedText = compactQuestionText(q.text, section.type);
-        const qLines = wrapText(
+        const formattedText = compactQuestionText(q.text, section.type, Boolean(ctx.bengali));
+        const qLines = wrapText(ctx, 
           formattedText,
           ctx.times,
           p.qSize,
@@ -903,7 +1071,7 @@ function renderPaperBody(
           if (line) {
             const isHintsLine =
               section.type === "WRITING" && line.startsWith("Hints:");
-            ctx.page.drawText(line, {
+            drawRichText(ctx, ctx.page, line, {
               x: p.marginX + qIndent,
               y: ctx.y - p.qSize,
               size: isHintsLine ? p.qSize - 0.4 : p.qSize,
@@ -923,18 +1091,20 @@ function renderPaperBody(
 
           const allFitHalf = q.options.every((opt, oi) => {
             const full = sanitizeWinAnsi(
-              `(${OPTION_LETTERS[oi] ?? oi + 1}) ${opt}`
+              `(${OPTION_LETTERS[oi] ?? oi + 1}) ${opt}`,
+              Boolean(ctx.bengali)
             );
-            return ctx.times.widthOfTextAtSize(full, p.optSize) <= halfColW;
+            return measureRichText(ctx, full, ctx.times, p.optSize) <= halfColW;
           });
 
           if (allFitHalf && q.options.length >= 2) {
             for (let oi = 0; oi < q.options.length; oi += 2) {
               ensureSpace(ctx, p.optLineH + 1);
               const leftStr = sanitizeWinAnsi(
-                `(${OPTION_LETTERS[oi] ?? oi + 1}) ${q.options[oi]}`
+                `(${OPTION_LETTERS[oi] ?? oi + 1}) ${q.options[oi]}`,
+                Boolean(ctx.bengali)
               );
-              ctx.page.drawText(leftStr, {
+              drawRichText(ctx, ctx.page, leftStr, {
                 x: optIndent,
                 y: ctx.y - p.optSize,
                 size: p.optSize,
@@ -944,9 +1114,10 @@ function renderPaperBody(
 
               if (oi + 1 < q.options.length) {
                 const rightStr = sanitizeWinAnsi(
-                  `(${OPTION_LETTERS[oi + 1] ?? oi + 2}) ${q.options[oi + 1]}`
+                  `(${OPTION_LETTERS[oi + 1] ?? oi + 2}) ${q.options[oi + 1]}`,
+                  Boolean(ctx.bengali)
                 );
-                ctx.page.drawText(rightStr, {
+                drawRichText(ctx, ctx.page, rightStr, {
                   x: optIndent + halfColW + 12,
                   y: ctx.y - p.optSize,
                   size: p.optSize,
@@ -959,6 +1130,7 @@ function renderPaperBody(
           } else {
             q.options.forEach((opt, oi) => {
               const lines = wrapText(
+                ctx,
                 `(${OPTION_LETTERS[oi] ?? oi + 1}) ${opt}`,
                 ctx.times,
                 p.optSize,
@@ -966,7 +1138,7 @@ function renderPaperBody(
               );
               for (const line of lines) {
                 ensureSpace(ctx, p.optLineH);
-                ctx.page.drawText(line, {
+                drawRichText(ctx, ctx.page, line, {
                   x: optIndent,
                   y: ctx.y - p.optSize,
                   size: p.optSize,
@@ -1027,7 +1199,8 @@ function stampRunningHeadersAndFooters(
     "i"
   ).test(rawTitle);
   const headerTitle = sanitizeWinAnsi(
-    alreadyHasClass ? rawTitle : `${rawTitle}  |  Class ${paper.classLevel}`
+    alreadyHasClass ? rawTitle : `${rawTitle}  |  Class ${paper.classLevel}`,
+    Boolean(ctx.bengali)
   );
 
   pages.forEach((page, idx) => {
@@ -1037,7 +1210,7 @@ function stampRunningHeadersAndFooters(
 
     if (idx > 0 && idx !== keyStartPageIdx) {
       const topY = PAGE_H - 22;
-      page.drawText(headerTitle.slice(0, 88), {
+      drawRichText(ctx, page, headerTitle.slice(0, 88), {
         x: p.marginX,
         y: topY,
         size: 7.6,
@@ -1133,6 +1306,26 @@ async function renderWithPreset(
     doc.embedFont(StandardFonts.HelveticaBold),
   ]);
 
+  // Register @pdf-lib/fontkit + embed bundled NotoSansBengali Regular/Bold when available
+  let bengali: PDFFont | undefined;
+  let bengaliBold: PDFFont | undefined;
+  const fontkit = loadOptionalFontkit();
+  const bnAssets = loadBundledBengaliFonts();
+  if (fontkit && bnAssets) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      doc.registerFontkit(fontkit as any);
+      [bengali, bengaliBold] = await Promise.all([
+        doc.embedFont(bnAssets.regular, { subset: true }),
+        doc.embedFont(bnAssets.bold, { subset: true }),
+      ]);
+    } catch (err) {
+      console.warn("[TestPaperPDF] Bengali font embed fallback:", err);
+      bengali = undefined;
+      bengaliBold = undefined;
+    }
+  }
+
   const contentW = PAGE_W - preset.marginX * 2;
   const ctx: PdfContext = {
     doc,
@@ -1146,6 +1339,8 @@ async function renderWithPreset(
     timesItalic,
     sans,
     sansBold,
+    bengali,
+    bengaliBold,
   };
 
   let keyStartPageIdx: number | null = null;

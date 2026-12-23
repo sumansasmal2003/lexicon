@@ -13,6 +13,11 @@ import {
   XCircle,
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
+import {
+  GRAMMAR_AI_PREFIX,
+  USER_STATE_HYDRATED_EVENT,
+  queueUserStatePatch,
+} from "@/lib/user-sync";
 
 interface QuizItem {
   prompt: { en: string; bn: string };
@@ -57,6 +62,54 @@ function GrammarAiAssistantInner({
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
+  const hydratedKeyRef = useRef<string | null>(null);
+  const lessonKey = `${stageSlug}/${slug}`;
+  const storageKey = `${GRAMMAR_AI_PREFIX}${lessonKey}`;
+
+  // Hydrate saved Gemini tutor chat history for this grammar chapter
+  useEffect(() => {
+    const loadHistory = () => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            hydratedKeyRef.current = storageKey;
+            setMessages(parsed as ChatMsg[]);
+            return;
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+      hydratedKeyRef.current = storageKey;
+      setMessages([]);
+    };
+    const id = window.setTimeout(loadHistory, 0);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, loadHistory);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, loadHistory);
+    };
+  }, [storageKey]);
+
+  // Persist tutor chat history locally & to MongoDB after hydration
+  useEffect(() => {
+    if (hydratedKeyRef.current !== storageKey) return;
+    const trimmed = messages.slice(-24);
+    try {
+      if (trimmed.length === 0) {
+        localStorage.removeItem(storageKey);
+      } else {
+        localStorage.setItem(storageKey, JSON.stringify(trimmed));
+      }
+    } catch {
+      // ignore quota errors
+    }
+    queueUserStatePatch({
+      grammarAiChatEntry: { lessonKey, messages: trimmed },
+    });
+  }, [messages, storageKey, lessonKey]);
 
   useEffect(() => {
     if (scrollRef.current) {

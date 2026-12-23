@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BookmarkCheck,
   CheckCircle2,
+  Clock,
+  Download,
   Layers,
   Play,
+  Printer,
   RotateCcw,
   Search,
   Sparkles,
@@ -24,29 +28,47 @@ import {
   MISTAKES_UPDATED_EVENT,
   MistakeRecord,
   STREAK_TARGET,
+  Sm2Quality,
   clearAllMistakes,
+  formatDueStatus,
   getMistakeMap,
+  isMistakeDue,
   recordMistake,
   recordMistakeRetrySuccess,
+  recordMistakeSm2Review,
   removeMistake,
 } from "@/lib/mistake-store";
+import { recordStudyActivity } from "@/lib/study-stats";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+function csvEscape(value: string | number | undefined): string {
+  const s = String(value ?? "");
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
 
 interface HydratedMistake {
   record: MistakeRecord;
   question: ExamQuestion;
 }
 
-export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
+function MistakeNotebookInner({ bank }: { bank: ExamBankData }) {
   const { lang } = useLanguage();
+  const searchParams = useSearchParams();
+  const urlWantsDue = searchParams.get("filter") === "due";
   const [mistakeMap, setMistakeMap] = useState<Record<string, MistakeRecord>>(
     {}
   );
+  const [nowMs, setNowMs] = useState<number>(0);
   const [stageFilter, setStageFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<"all" | "drill" | "mock">(
     "all"
   );
+  const [dueOnlyOverride, setDueOnlyOverride] = useState<boolean | null>(null);
+  const dueOnly = dueOnlyOverride ?? urlWantsDue;
   const [query, setQuery] = useState("");
   const [sessionAnswers, setSessionAnswers] = useState<Record<string, number>>(
     {}
@@ -61,6 +83,7 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
   }, [bank.questions]);
 
   const sync = useCallback(() => {
+    setNowMs(new Date().getTime());
     setMistakeMap(getMistakeMap());
   }, []);
 
@@ -80,13 +103,24 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
         return question ? { record, question } : null;
       })
       .filter((x): x is HydratedMistake => Boolean(x))
-      .sort((a, b) => b.record.lastMissedAt - a.record.lastMissedAt);
-  }, [mistakeMap, questionById]);
+      .sort((a, b) => {
+        const aDue = isMistakeDue(a.record, nowMs);
+        const bDue = isMistakeDue(b.record, nowMs);
+        if (aDue !== bDue) return aDue ? -1 : 1;
+        return (a.record.dueAt ?? a.record.lastMissedAt) - (b.record.dueAt ?? b.record.lastMissedAt);
+      });
+  }, [mistakeMap, questionById, nowMs]);
+
+  const dueCount = useMemo(
+    () => allMistakes.filter((m) => isMistakeDue(m.record, nowMs)).length,
+    [allMistakes, nowMs]
+  );
 
   const qLower = query.trim().toLowerCase();
 
   const filtered = useMemo(() => {
     return allMistakes.filter(({ record, question }) => {
+      if (dueOnly && !isMistakeDue(record, nowMs)) return false;
       if (stageFilter !== "all" && question.stageSlug !== stageFilter)
         return false;
       if (sourceFilter !== "all" && record.source !== sourceFilter)
@@ -100,7 +134,7 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
         question.lessonNumber.includes(qLower)
       );
     });
-  }, [allMistakes, stageFilter, sourceFilter, qLower]);
+  }, [allMistakes, dueOnly, nowMs, stageFilter, sourceFilter, qLower]);
 
   const flashCards = useMemo<FlashcardItem[]>(
     () =>
@@ -122,12 +156,13 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
     setSessionAnswers((prev) => ({ ...prev, [qId]: optIdx }));
 
     if (optIdx === item.question.correctIndex) {
-      const { cleared } = recordMistakeRetrySuccess(qId);
+      const { cleared, intervalDays } = recordMistakeRetrySuccess(qId);
+      recordStudyActivity(1);
       if (cleared) {
         setClearedBannerIds((prev) => [...prev, qId]);
         showToast("Mastered! Removed from Mistake Notebook", "success");
       } else {
-        showToast("1/2 streak — one more correct answer clears it!");
+        showToast(`1/2 streak · SM-2 scheduled in ${intervalDays}d!`);
       }
     } else {
       recordMistake(qId, item.question.lessonKey, optIdx, item.record.source);
@@ -177,6 +212,73 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
                 <span>{lang === "bn" ? "ফ্ল্যাশকার্ড" : `Flashcards (${filtered.length})`}</span>
               </button>
             )}
+            {filtered.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = [
+                    "Stage",
+                    "Chapter",
+                    "Question (EN)",
+                    "Question (BN)",
+                    "Correct Answer",
+                    "Last Picked",
+                    "Wrong Count",
+                    "Clear Streak",
+                    "Source",
+                    "Explanation (EN)",
+                  ];
+                  const rows = filtered.map(({ record, question }) => [
+                    `Stage ${question.stageNumber}`,
+                    `Ch. ${question.lessonNumber}: ${question.lessonTitle.en}`,
+                    question.prompt.en,
+                    question.prompt.bn,
+                    question.options[question.correctIndex] ?? "",
+                    question.options[record.lastPickedIndex] ?? "",
+                    record.wrongCount,
+                    `${record.clearStreak}/${STREAK_TARGET}`,
+                    record.source,
+                    question.explanation.en,
+                  ]);
+                  const csv =
+                    "\uFEFF" +
+                    [headers, ...rows]
+                      .map((r) => r.map(csvEscape).join(","))
+                      .join("\r\n");
+                  const blob = new Blob([csv], {
+                    type: "text/csv;charset=utf-8",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `lexicon-mistakes-${new Date().toISOString().slice(0, 10)}.csv`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                  showToast(
+                    lang === "bn"
+                      ? `${filtered.length}টি প্রশ্ন CSV-তে এক্সপোর্ট হয়েছে`
+                      : `Exported ${filtered.length} mistakes as CSV`,
+                    "success"
+                  );
+                }}
+                className="print-hidden inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-bg px-3.5 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-surface-hover"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>CSV</span>
+              </button>
+            )}
+            {filtered.length > 0 && (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="print-hidden inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-bg px-3.5 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-surface-hover"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print</span>
+              </button>
+            )}
             {allMistakes.length > 0 && (
               <Link
                 href="/mock-test?mode=mistakes"
@@ -208,15 +310,21 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
         </div>
 
         {/* Metrics Row */}
-        <div className="mt-6 grid grid-cols-3 gap-3 border-t border-line pt-5 sm:max-w-lg">
+        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-5 sm:grid-cols-4 sm:max-w-2xl">
           <div className="rounded-xl border border-line bg-bg px-3.5 py-2.5">
             <div className="font-mono text-xl font-bold text-ink">
               {allMistakes.length}
             </div>
             <div className="text-[11px] text-ink-muted">Active Queue</div>
           </div>
-          <div className="rounded-xl border border-line bg-bg px-3.5 py-2.5">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-2.5">
             <div className="font-mono text-xl font-bold text-amber-700 dark:text-amber-300">
+              {dueCount}
+            </div>
+            <div className="text-[11px] text-ink-muted">SM-2 Due Today</div>
+          </div>
+          <div className="rounded-xl border border-line bg-bg px-3.5 py-2.5">
+            <div className="font-mono text-xl font-bold text-ink">
               {allMistakes.filter((m) => m.record.clearStreak === 1).length}
             </div>
             <div className="text-[11px] text-ink-muted">1/2 Ready to Clear</div>
@@ -302,6 +410,21 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
           </div>
 
           <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <button
+              type="button"
+              onClick={() => setDueOnlyOverride(!dueOnly)}
+              aria-pressed={dueOnly}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                dueOnly
+                  ? "border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-200"
+                  : "border-line bg-bg text-ink-muted hover:text-ink"
+              }`}
+            >
+              <Clock className="h-3 w-3" />
+              <span>
+                {lang === "bn" ? `আজ বাকি (${dueCount})` : `Due Today (${dueCount})`}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setStageFilter("all")}
@@ -390,6 +513,7 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
             onClick={() => {
               setStageFilter("all");
               setSourceFilter("all");
+              setDueOnlyOverride(false);
               setQuery("");
             }}
             className="mt-3 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-fg"
@@ -425,6 +549,22 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
                     <span className="rounded-md bg-surface-subtle px-2 py-0.5 text-[10.5px] font-medium capitalize text-ink-muted">
                       From {record.source}
                     </span>
+                    {(() => {
+                      const dueInfo = formatDueStatus(record, lang, nowMs);
+                      return (
+                        <span
+                          title={`SM-2 Ease: ${(record.easeFactor ?? 2.5).toFixed(2)}`}
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10.5px] font-semibold ${
+                            dueInfo.isDue
+                              ? "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                              : "border-line bg-bg text-ink-muted"
+                          }`}
+                        >
+                          <Clock className="h-2.5 w-2.5" />
+                          {dueInfo.label}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -531,12 +671,40 @@ export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
           })}
         </div>
       )}
-          <FlashcardModal
+      <FlashcardModal
         open={flashOpen}
         onClose={() => setFlashOpen(false)}
-        title={lang === "bn" ? "ভুলের খাতা ফ্ল্যাশকার্ড" : "Mistake Notebook Flashcards"}
+        title={lang === "bn" ? "SM-2 ফ্ল্যাশকার্ড রিভিউ" : "SM-2 Spaced Repetition Flashcards"}
         cards={flashCards}
+        onRateSm2={(cardId: string, quality: Sm2Quality) => {
+          const res = recordMistakeSm2Review(cardId, quality);
+          recordStudyActivity(1);
+          if (res.cleared) {
+            setClearedBannerIds((prev) =>
+              prev.includes(cardId) ? prev : [...prev, cardId]
+            );
+            showToast("Graduated via SM-2 mastery!", "success");
+          } else if (quality === 1) {
+            showToast("Reset to review again today");
+          } else {
+            showToast(`Scheduled next review in ${res.intervalDays}d`);
+          }
+        }}
       />
     </main>
+  );
+}
+
+export function MistakeNotebook({ bank }: { bank: ExamBankData }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
+          <div className="studio-bento h-48 animate-pulse rounded-2xl" />
+        </main>
+      }
+    >
+      <MistakeNotebookInner bank={bank} />
+    </Suspense>
   );
 }

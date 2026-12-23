@@ -22,7 +22,18 @@ import {
   Timer,
   X,
 } from "lucide-react";
-import { MISTAKES_UPDATED_EVENT, getMistakeCount } from "@/lib/mistake-store";
+import { MISTAKES_UPDATED_EVENT, getDueMistakesCount, getMistakeCount } from "@/lib/mistake-store";
+import {
+  LAST_LESSON_KEY,
+  LAST_LESSON_UPDATED_EVENT,
+  USER_STATE_HYDRATED_EVENT,
+  WRITING_EVALS_KEY,
+  WRITING_EVALS_UPDATED_EVENT,
+} from "@/lib/user-sync";
+import type {
+  LastVisitedLesson,
+  WritingEvaluationRecord,
+} from "@/lib/user-state-types";
 import type { StageDefinition } from "@/curriculum/types";
 import type { GrammarDataSource } from "@/lib/grammar-types";
 import { useGrammarMeta } from "@/components/GrammarMetaProvider";
@@ -30,6 +41,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { BiText } from "@/components/BiText";
 import { LexiconLogoMark } from "@/components/LexiconLogo";
 import { StudyHeatmap } from "@/components/StudyHeatmap";
+import { StudyGoalsStrip } from "@/components/StudyGoalsStrip";
 import {
   formatReadingTime,
   formatTotalStudyDuration,
@@ -135,6 +147,11 @@ export function HomePageClient({
 
   const [completed, setCompleted] = useState<string[]>([]);
   const [mistakeCount, setMistakeCount] = useState<number>(0);
+  const [dueMistakeCount, setDueMistakeCount] = useState<number>(0);
+  const [writingMasteredCount, setWritingMasteredCount] = useState<number>(0);
+  const [textbookReadCount, setTextbookReadCount] = useState<number>(0);
+  const [writingAvgScore, setWritingAvgScore] = useState<number | null>(null);
+  const [lastVisited, setLastVisited] = useState<LastVisitedLesson | null>(null);
   const [activeStage, setActiveStage] = useState<string>("stage-1");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -154,7 +171,7 @@ export function HomePageClient({
   const stageCount = stages.length;
 
   useEffect(() => {
-    const sync = () => {
+    const syncAll = () => {
       try {
         const saved = JSON.parse(
           localStorage.getItem("grammar-completed") || "[]"
@@ -163,17 +180,64 @@ export function HomePageClient({
       } catch {
         setCompleted([]);
       }
-    };
-    const syncAll = () => {
-      sync();
+      try {
+        const wDone = JSON.parse(
+          localStorage.getItem("lexicon-writing-completed-v1") || "[]"
+        );
+        setWritingMasteredCount(Array.isArray(wDone) ? wDone.length : 0);
+      } catch {
+        setWritingMasteredCount(0);
+      }
+      try {
+        const tbDone = JSON.parse(
+          localStorage.getItem("lexicon-textbook-completed-v1") || "[]"
+        );
+        setTextbookReadCount(Array.isArray(tbDone) ? tbDone.length : 0);
+      } catch {
+        setTextbookReadCount(0);
+      }
+      try {
+        const evals = JSON.parse(
+          localStorage.getItem(WRITING_EVALS_KEY) || "[]"
+        ) as WritingEvaluationRecord[];
+        if (Array.isArray(evals) && evals.length > 0) {
+          const avg = Math.round(
+            evals.reduce((sum, e) => sum + (Number(e.overallScore) || 0), 0) /
+              evals.length
+          );
+          setWritingAvgScore(avg);
+        } else {
+          setWritingAvgScore(null);
+        }
+      } catch {
+        setWritingAvgScore(null);
+      }
+      try {
+        const lastRaw = localStorage.getItem(LAST_LESSON_KEY);
+        const parsed = lastRaw ? (JSON.parse(lastRaw) as LastVisitedLesson) : null;
+        setLastVisited(parsed?.stage && parsed?.slug ? parsed : null);
+      } catch {
+        setLastVisited(null);
+      }
       setMistakeCount(getMistakeCount());
+      setDueMistakeCount(getDueMistakesCount());
     };
-    syncAll();
+
+    const id = window.setTimeout(syncAll, 0);
     window.addEventListener("grammar-progress-updated", syncAll);
+    window.addEventListener("lexicon-writing-progress-updated", syncAll);
     window.addEventListener(MISTAKES_UPDATED_EVENT, syncAll);
+    window.addEventListener(LAST_LESSON_UPDATED_EVENT, syncAll);
+    window.addEventListener(WRITING_EVALS_UPDATED_EVENT, syncAll);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, syncAll);
     return () => {
+      window.clearTimeout(id);
       window.removeEventListener("grammar-progress-updated", syncAll);
+      window.removeEventListener("lexicon-writing-progress-updated", syncAll);
       window.removeEventListener(MISTAKES_UPDATED_EVENT, syncAll);
+      window.removeEventListener(LAST_LESSON_UPDATED_EVENT, syncAll);
+      window.removeEventListener(WRITING_EVALS_UPDATED_EVENT, syncAll);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, syncAll);
     };
   }, []);
 
@@ -396,15 +460,73 @@ export function HomePageClient({
                       : nextLesson.stageTitle.en
                     : nextLesson.stage}
                 </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {lastVisited &&
+                    `${lastVisited.stage}/${lastVisited.slug}` !==
+                      `${nextLesson.stage}/${nextLesson.slug}` && (
+                      <Link
+                        href={`/lessons/${lastVisited.stage}/${lastVisited.slug}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-inset px-2.5 py-1 text-[11px] font-semibold text-ink-body transition hover:border-accent-border hover:text-ink"
+                      >
+                        <span>
+                          {lang === "bn"
+                            ? `শেষ পঠিত · পাঠ ${lastVisited.number}`
+                            : `Resume Ch. ${lastVisited.number}`}
+                        </span>
+                      </Link>
+                    )}
+                  <Link
+                    href={`/lessons/${nextLesson.stage}/${nextLesson.slug}`}
+                    className="group inline-flex items-center gap-1.5 text-xs font-semibold text-ink transition hover:opacity-85"
+                  >
+                    <span>
+                      {lang === "bn" ? "পাঠ খুলুন" : "Open Chapter"}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Cross-Studio Progress Pills (Writing + Textbooks + AI Writing Avg) */}
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
                 <Link
-                  href={`/lessons/${nextLesson.stage}/${nextLesson.slug}`}
-                  className="group inline-flex items-center gap-1.5 text-xs font-semibold text-ink transition hover:opacity-85"
+                  href="/writing"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-inset px-2.5 py-1 font-medium text-ink-body transition hover:border-line-strong hover:text-ink"
                 >
+                  <PenTool className="h-3 w-3 text-ink-muted" />
                   <span>
-                    {lang === "bn" ? "পাঠ খুলুন" : "Open Chapter"}
+                    {lang === "bn" ? "রাইটিং" : "Writing"}{" "}
+                    <strong className="font-mono text-ink">
+                      {writingMasteredCount}/16
+                    </strong>
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </Link>
+                <Link
+                  href="/textbooks"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-inset px-2.5 py-1 font-medium text-ink-body transition hover:border-line-strong hover:text-ink"
+                >
+                  <BookMarked className="h-3 w-3 text-ink-muted" />
+                  <span>
+                    {lang === "bn" ? "পাঠ্যবই" : "Textbooks"}{" "}
+                    <strong className="font-mono text-ink">
+                      {textbookReadCount}
+                    </strong>
+                  </span>
+                </Link>
+                {writingAvgScore !== null && (
+                  <Link
+                    href="/writing"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-inset px-2.5 py-1 font-medium text-ink-body transition hover:border-line-strong hover:text-ink"
+                  >
+                    <Sparkles className="h-3 w-3 text-ink-muted" />
+                    <span>
+                      {lang === "bn" ? "AI রাইটিং গড়" : "AI Writing Avg"}{" "}
+                      <strong className="font-mono text-ink">
+                        {writingAvgScore}/100
+                      </strong>
+                    </span>
+                  </Link>
+                )}
               </div>
             </div>
           </div>
@@ -453,9 +575,16 @@ export function HomePageClient({
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
                   <BookmarkCheck className="h-4 w-4" />
                 </span>
-                <span className="rounded-full border border-line-strong bg-surface-inset px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-ink">
-                  {mistakeCount}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  {dueMistakeCount > 0 && (
+                    <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                      {dueMistakeCount} due
+                    </span>
+                  )}
+                  <span className="rounded-full border border-line-strong bg-surface-inset px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-ink">
+                    {mistakeCount}
+                  </span>
+                </div>
               </div>
               <div className="mt-4">
                 <p className="flex items-center justify-between text-sm font-semibold text-ink">
@@ -498,7 +627,10 @@ export function HomePageClient({
           </div>
         </section>
 
-        {/* 12-Week Monochrome Study Consistency Heatmap */}
+        {/* Daily Goal Ring, Exam Countdown & SM-2 Due Review Strip */}
+        <StudyGoalsStrip dueCount={dueMistakeCount} />
+
+        {/* 53-Week Monochrome Study Consistency Heatmap */}
         <StudyHeatmap />
 
         {/* =======================================================

@@ -12,6 +12,7 @@ import {
   Circle,
   ClipboardCheck,
   Copy,
+  Download,
   FileText,
   Layers,
   LayoutList,
@@ -19,6 +20,7 @@ import {
   Printer,
   Quote,
   RotateCcw,
+  Search,
   ShieldCheck,
   Sparkles,
   X,
@@ -33,6 +35,7 @@ import { BiText } from "../BiText";
 import { ModelWritingCard } from "./ModelWritingCard";
 import { FocusTimerPill } from "../FocusTimerPill";
 import { WritingAiFeedbackPanel } from "./WritingAiFeedbackPanel";
+import { showToast } from "../StudioToast";
 import { USER_STATE_HYDRATED_EVENT, queueUserStatePatch } from "@/lib/user-sync";
 
 interface Props {
@@ -59,6 +62,7 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
   const { lang } = useLanguage();
   const [activeModelIdx, setActiveModelIdx] = useState(0);
   const [showAllModels, setShowAllModels] = useState(false);
+  const [modelQuery, setModelQuery] = useState("");
   const [copiedPhrase, setCopiedPhrase] = useState<string | null>(null);
   const [isMastered, setIsMastered] = useState(false);
 
@@ -87,6 +91,7 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
       if (resetView) {
         setActiveModelIdx(0);
         setShowAllModels(false);
+        setModelQuery("");
         setActivePromptIdx(0);
         setCheckedItems({});
       }
@@ -161,6 +166,38 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
   const checkedCount = Object.values(checkedItems).filter(Boolean).length;
   const activePrompt =
     guide.practicePrompts[activePromptIdx] ?? guide.practicePrompts[0];
+
+  const handleDownloadDraft = () => {
+    if (!draft.trim()) return;
+    const headerLines = [
+      `${guide.title.en} (${guide.wordLimitLabel})`,
+      activePrompt
+        ? `Prompt: ${activePrompt.title.en} — ${activePrompt.prompt.en}`
+        : "",
+      `Word Count: ${stats.words} words · ${stats.sentences} sentences`,
+      "=".repeat(56),
+      "",
+      draft.trim(),
+      "",
+    ].filter((line, i) => i >= 3 || line.length > 0);
+    const blob = new Blob([headerLines.join("\n")], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `lexicon-${guide.slug}-draft.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(
+      lang === "bn"
+        ? "ড্রাফট .txt ফাইল ডাউনলোড হয়েছে"
+        : "Draft downloaded as .txt",
+      "success"
+    );
+  };
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
@@ -521,10 +558,73 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
           )}
         </div>
 
+        {/* Quick Model Search Filter (when 3+ models exist) */}
+        {guide.models.length > 2 && (
+          <div className="print-hidden mb-4 flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+              <input
+                value={modelQuery}
+                onChange={(e) => {
+                  const nextQ = e.target.value;
+                  setModelQuery(nextQ);
+                  const ql = nextQ.trim().toLowerCase();
+                  if (ql) {
+                    const firstMatch = guide.models.findIndex((m) =>
+                      `${m.title.en} ${m.title.bn} ${m.level} ${m.prompt.en}`
+                        .toLowerCase()
+                        .includes(ql)
+                    );
+                    if (firstMatch >= 0) setActiveModelIdx(firstMatch);
+                  }
+                }}
+                placeholder={
+                  lang === "bn"
+                    ? "মডেল খুঁজুন (বিষয়, ক্লাস বা স্তর)..."
+                    : "Filter models by topic, exam level, or keyword..."
+                }
+                aria-label="Filter model writings"
+                className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-8 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-line-strong"
+              />
+              {modelQuery && (
+                <button
+                  type="button"
+                  onClick={() => setModelQuery("")}
+                  aria-label="Clear model filter"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            {modelQuery.trim() && (
+              <span className="font-mono text-[11px] text-ink-muted">
+                {
+                  guide.models.filter((m) =>
+                    `${m.title.en} ${m.title.bn} ${m.level} ${m.prompt.en}`
+                      .toLowerCase()
+                      .includes(modelQuery.trim().toLowerCase())
+                  ).length
+                }
+                /{guide.models.length} matched
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Rich Model Directory Strip (Screen Only, when Single View is active) */}
         {guide.models.length > 1 && !showAllModels && (
           <div className="print-hidden mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {guide.models.map((mod, idx) => {
+              const ql = modelQuery.trim().toLowerCase();
+              if (
+                ql &&
+                !`${mod.title.en} ${mod.title.bn} ${mod.level} ${mod.prompt.en}`
+                  .toLowerCase()
+                  .includes(ql)
+              ) {
+                return null;
+              }
               const active = activeModelIdx === idx;
               const rawTitle = lang === "bn" ? mod.title.bn : mod.title.en;
               const cleanTitle = rawTitle.replace(
@@ -566,20 +666,27 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
           </div>
         )}
 
-        {/* Screen: Show selected model (or all when toggled); Print: Always render ALL models */}
+        {/* Screen: Show selected model (or all matching when toggled); Print: Always render ALL models */}
         <div className="space-y-6">
-          {guide.models.map((mod, idx) => (
-            <div
-              key={mod.id}
-              className={
-                showAllModels || idx === activeModelIdx
-                  ? "block"
-                  : "hidden print:block"
-              }
-            >
-              <ModelWritingCard model={mod} />
-            </div>
-          ))}
+          {guide.models.map((mod, idx) => {
+            const ql = modelQuery.trim().toLowerCase();
+            const matchesFilter =
+              !ql ||
+              `${mod.title.en} ${mod.title.bn} ${mod.level} ${mod.prompt.en}`
+                .toLowerCase()
+                .includes(ql);
+            const showOnScreen = showAllModels
+              ? matchesFilter
+              : idx === activeModelIdx && matchesFilter;
+            return (
+              <div
+                key={mod.id}
+                className={showOnScreen ? "block" : "hidden print:block"}
+              >
+                <ModelWritingCard model={mod} />
+              </div>
+            );
+          })}
         </div>
 
         {/* Quick Prev / Next Model Controls (Single View only) */}
@@ -810,7 +917,16 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!draft.trim()}
+                onClick={handleDownloadDraft}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-bg px-3 text-xs font-semibold text-ink-body transition hover:border-line-strong hover:text-ink disabled:opacity-45"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{lang === "bn" ? "ডাউনলোড (.txt)" : "Download .txt"}</span>
+              </button>
               <button
                 type="button"
                 disabled={!draft.trim()}
@@ -859,6 +975,7 @@ export function WritingGuideReader({ guide, category, prev, next }: Props) {
         {/* Gemini AI Rubric Evaluator */}
         <WritingAiFeedbackPanel
           slug={guide.slug}
+          guideTitle={guide.title.en}
           draft={draft}
           promptTitle={activePrompt?.title.en}
           promptText={activePrompt?.prompt.en}

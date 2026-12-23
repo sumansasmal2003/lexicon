@@ -5,6 +5,8 @@ import { getGrammarStatusFromDb } from "@/lib/grammar-db";
 import { getWritingStatusFromDb } from "@/lib/writing-db";
 import { getTextbooksHubData } from "@/lib/textbooks";
 import { getAiProviderStatus } from "@/lib/ai";
+import { getBengaliPdfFontStatus } from "@/lib/test-paper-pdf";
+import { getRateLimitBackendStatus } from "@/lib/rate-limit";
 import { connectDB, isMongoConfigured } from "@/lib/mongodb";
 import TestPaper from "@/models/TestPaper";
 import DeviceUser from "@/models/DeviceUser";
@@ -63,6 +65,8 @@ async function AdminHubContent() {
       initialPapers={papers}
       deviceUserCount={deviceUserCount}
       ai={getAiProviderStatus()}
+      bengaliPdf={getBengaliPdfFontStatus()}
+      rateLimit={getRateLimitBackendStatus()}
     />
   );
 }

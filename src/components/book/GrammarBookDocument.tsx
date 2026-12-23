@@ -133,9 +133,9 @@ export function GrammarBookDocument({
     const t = normalizeText(cell);
     return (
       <div>
-        <div className="text-slate-900">{t.en}</div>
+        <div className="text-neutral-900">{t.en}</div>
         {showBn && t.bn && (
-          <div className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+          <div className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">
             {t.bn}
           </div>
         )}
@@ -146,25 +146,25 @@ export function GrammarBookDocument({
   return (
     <div className="book-root pb-16 print:pb-0">
       {/* Screen-Only Floating Control Bar */}
-      <div className="print-hidden sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+      <div className="print-hidden sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <Link
               href={backHref}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50"
             >
               <ArrowLeft className="h-4 w-4" />
               {isSingleChapter ? "Lesson" : "Back"}
             </Link>
             <div className="hidden sm:block">
-              <div className="text-sm font-semibold text-slate-900">
+              <div className="text-sm font-semibold text-neutral-900">
                 {isSingleChapter && firstLesson
                   ? `Chapter ${firstLesson.number} PDF · ~${formatTotalStudyDuration(totalBookMinutes, "en")}`
                   : isSingleStage && stages[0]
                     ? `Stage ${stages[0].stageNumber} PDF (${totalChapters} Chapters · ~${formatTotalStudyDuration(totalBookMinutes, "en")})`
                     : `Full Grammar Book Preview (${totalChapters} Chapters · ~${formatTotalStudyDuration(totalBookMinutes, "en")})`}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-neutral-500">
                 Choose &ldquo;Save as PDF&rdquo; in the print dialog for crisp
                 vector text &amp; Bengali shaping
               </div>
@@ -176,9 +176,9 @@ export function GrammarBookDocument({
             <button
               type="button"
               onClick={() => setLang(lang === "bilingual" ? "en" : "bilingual")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
             >
-              <Languages className="h-3.5 w-3.5 text-blue-700" />
+              <Languages className="h-3.5 w-3.5 text-neutral-900" />
               {showBn ? "Bilingual (EN + বাংলা)" : "English Only"}
             </button>
 
@@ -188,8 +188,8 @@ export function GrammarBookDocument({
               onClick={() => setIncludeDrills((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                 includeDrills
-                  ? "border-blue-200 bg-blue-50 text-blue-800"
-                  : "border-slate-200 bg-white text-slate-500"
+                  ? "border-neutral-900 bg-neutral-900 text-white"
+                  : "border-neutral-200 bg-white text-neutral-500"
               }`}
             >
               <ListChecks className="h-3.5 w-3.5" />
@@ -204,7 +204,7 @@ export function GrammarBookDocument({
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                   includeAnswers
                     ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border-slate-200 bg-white text-slate-500"
+                    : "border-neutral-200 bg-white text-neutral-500"
                 }`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
@@ -218,8 +218,8 @@ export function GrammarBookDocument({
               onClick={() => setIncludeCover((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                 includeCover
-                  ? "border-slate-300 bg-slate-100 text-slate-800"
-                  : "border-slate-200 bg-white text-slate-500"
+                  ? "border-neutral-300 bg-neutral-100 text-neutral-800"
+                  : "border-neutral-200 bg-white text-neutral-500"
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
@@ -229,7 +229,7 @@ export function GrammarBookDocument({
             {!isFullBook && (
               <Link
                 href={`/book?lang=${lang}&drills=${includeDrills ? "1" : "0"}&answers=${includeAnswers ? "1" : "0"}`}
-                className="hidden rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-50 md:inline-flex"
+                className="hidden rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-900 transition hover:bg-neutral-100 md:inline-flex"
               >
                 Full 60-Ch Book
               </Link>
@@ -240,7 +240,7 @@ export function GrammarBookDocument({
               type="button"
               disabled={!fontsReady}
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-60"
             >
               <Printer className="h-3.5 w-3.5" />
               {!fontsReady
@@ -261,24 +261,24 @@ export function GrammarBookDocument({
             1. FULL-BLEED EDITORIAL BOOK COVER
            ======================================================= */}
         {includeCover && (
-        <section className="book-cover-page relative flex flex-col justify-between bg-slate-950 p-12 text-white sm:p-16">
+        <section className="book-cover-page relative flex flex-col justify-between bg-[#070707] p-12 text-white sm:p-16">
           {/* Decorative Vertical Accent Spine */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-b from-blue-500 via-indigo-500 to-sky-400" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-b from-white via-neutral-400 to-neutral-700" />
           <div className="pointer-events-none absolute inset-6 rounded-sm border border-white/15" />
 
           <div className="relative z-10 flex items-center justify-between pt-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-widest uppercase text-sky-200">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-widest uppercase text-neutral-200">
               <LexiconLogoMark className="h-4 w-4" />
               Lexicon · Complete Reference Compendium
             </div>
-            <span className="text-xs font-medium tracking-widest uppercase text-slate-400">
+            <span className="text-xs font-medium tracking-widest uppercase text-neutral-400">
               CEFR {coverCefrBadge}
             </span>
           </div>
 
           <div className="relative z-10 my-auto py-12">
             <LexiconLogoMark className="mb-6 h-12 w-12 text-white" />
-            <div className="mb-5 h-1 w-20 bg-sky-400" />
+            <div className="mb-5 h-1 w-20 bg-white" />
             <h1 className="book-serif text-4xl leading-[1.14] font-bold tracking-tight text-white sm:text-5xl">
               {scopeTitle ? (
                 scopeTitle.en
@@ -291,12 +291,12 @@ export function GrammarBookDocument({
               )}
             </h1>
             {showBn && (
-              <p className="mt-5 text-xl leading-relaxed font-medium text-sky-200">
+              <p className="mt-5 text-xl leading-relaxed font-medium text-neutral-200">
                 {scopeTitle?.bn ??
                   "সম্পূর্ণ ইংরেজি ব্যাকরণ — মৌলিক ভিত্তি থেকে C1–C2 উচ্চতর দক্ষতা"}
               </p>
             )}
-            <p className="mt-6 max-w-xl text-sm leading-relaxed text-slate-300">
+            <p className="mt-6 max-w-xl text-sm leading-relaxed text-neutral-300">
               {isSingleChapter && firstLesson
                 ? firstLesson.subtitle.en
                 : isSingleStage && scopeSubtitle?.en
@@ -310,19 +310,19 @@ export function GrammarBookDocument({
               <div className="text-2xl font-bold text-white">
                 {isFullBook ? stages.length : totalSections}
               </div>
-              <div className="text-[11px] tracking-wider uppercase text-slate-400">
+              <div className="text-[11px] tracking-wider uppercase text-neutral-400">
                 {isFullBook ? "Progressive Stages" : "Reference Sections"}
               </div>
             </div>
             <div>
               <div className="text-2xl font-bold text-white">{totalChapters}</div>
-              <div className="text-[11px] tracking-wider uppercase text-slate-400">
+              <div className="text-[11px] tracking-wider uppercase text-neutral-400">
                 {totalChapters === 1 ? "Focused Chapter" : "Complete Chapters"}
               </div>
             </div>
             <div>
               <div className="text-2xl font-bold text-white">{totalDrills}</div>
-              <div className="text-[11px] tracking-wider uppercase text-slate-400">
+              <div className="text-[11px] tracking-wider uppercase text-neutral-400">
                 Practice Drills
               </div>
             </div>
@@ -335,21 +335,21 @@ export function GrammarBookDocument({
            ======================================================= */}
         {isFullBook && (
         <section className="book-frontmatter px-8 py-12 sm:px-14 print:px-0 print:py-2">
-          <div className="border-b border-slate-200 pb-6">
-            <p className="text-xs font-semibold tracking-widest uppercase text-blue-800">
+          <div className="border-b border-neutral-200 pb-6">
+            <p className="text-xs font-semibold tracking-widest uppercase text-neutral-700">
               Edition Notes &amp; Study Roadmap
             </p>
-            <h2 className="book-serif mt-2 text-3xl font-bold text-slate-900">
+            <h2 className="book-serif mt-2 text-3xl font-bold text-neutral-900">
               How to Use This Compendium
             </h2>
             {showBn && (
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1 text-sm text-neutral-600">
                 বইটি যেভাবে অনুসরণ করলে সর্বোচ্চ ফল পাবেন
               </p>
             )}
           </div>
 
-          <div className="mt-6 space-y-4 text-sm leading-relaxed text-slate-700">
+          <div className="mt-6 space-y-4 text-sm leading-relaxed text-neutral-700">
             <p>
               This volume is organized sequentially from foundational syntax (A1–A2)
               through intermediate fluency (B1–B2) to executive, academic, and
@@ -358,7 +358,7 @@ export function GrammarBookDocument({
               high-frequency errors against correct usage, and diagnostic drills.
             </p>
             {showBn && (
-              <p className="text-slate-600">
+              <p className="text-neutral-600">
                 বইটির প্রতিটি অধ্যায় ধাপে ধাপে সাজানো হয়েছে—বর্ণ ও পদপরিচয় থেকে শুরু করে
                 Tense, Voice, Narration, Conditionals, Transformation, Punctuation এবং
                 C1–C2 উচ্চতর শৈলী পর্যন্ত। প্রতিটি অধ্যায়ের শেষে অনুশীলনী এবং বইয়ের শেষে
@@ -367,30 +367,30 @@ export function GrammarBookDocument({
             )}
           </div>
 
-          <div className="mt-8 rounded-lg border border-slate-200 bg-slate-50 p-5">
-            <h3 className="text-xs font-bold tracking-wider uppercase text-slate-800">
+          <div className="mt-8 rounded-lg border border-neutral-200 bg-neutral-50 p-5">
+            <h3 className="text-xs font-bold tracking-wider uppercase text-neutral-800">
               Curriculum Stage Architecture
             </h3>
-            <div className="mt-4 divide-y divide-slate-200">
+            <div className="mt-4 divide-y divide-neutral-200">
               {stages.map((stage) => (
                 <div
                   key={stage.id}
                   className="flex items-baseline justify-between gap-4 py-2.5 text-xs"
                 >
                   <div>
-                    <span className="font-bold text-blue-900">
+                    <span className="font-bold text-neutral-900">
                       Stage {stage.stageNumber}:
                     </span>{" "}
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-neutral-900">
                       {stage.title.en}
                     </span>
                     {showBn && stage.title.bn && (
-                      <span className="ml-2 text-slate-500">
+                      <span className="ml-2 text-neutral-500">
                         ({stage.title.bn})
                       </span>
                     )}
                   </div>
-                  <span className="shrink-0 font-medium text-slate-500">
+                  <span className="shrink-0 font-medium text-neutral-500">
                     Chapters {stage.lessons[0]?.number}–
                     {stage.lessons[stage.lessons.length - 1]?.number}
                   </span>
@@ -399,7 +399,7 @@ export function GrammarBookDocument({
             </div>
           </div>
 
-          <div className="mt-10 border-t border-slate-200 pt-4 text-[11px] text-slate-500">
+          <div className="mt-10 border-t border-neutral-200 pt-4 text-[11px] text-neutral-500">
             Generated as a full vector PDF edition ({showBn ? "Bilingual EN + বাংলা" : "English Only"})
             · {new Date().getFullYear()} Edition.
           </div>
@@ -411,30 +411,30 @@ export function GrammarBookDocument({
            ======================================================= */}
         {!isSingleChapter && (
         <section className="book-toc-page px-8 py-12 sm:px-14 print:px-0 print:py-2">
-          <div className="border-b-2 border-slate-900 pb-4">
-            <p className="text-xs font-semibold tracking-widest uppercase text-blue-800">
+          <div className="border-b-2 border-neutral-900 pb-4">
+            <p className="text-xs font-semibold tracking-widest uppercase text-neutral-700">
               Contents
             </p>
-            <h2 className="book-serif mt-1 text-3xl font-bold text-slate-900">
+            <h2 className="book-serif mt-1 text-3xl font-bold text-neutral-900">
               Table of Contents
             </h2>
             {showBn && (
-              <p className="mt-0.5 text-sm text-slate-600">সূচিপত্র</p>
+              <p className="mt-0.5 text-sm text-neutral-600">সূচিপত্র</p>
             )}
           </div>
 
           <div className="mt-6 space-y-6">
             {stages.map((stage) => (
               <div key={stage.id} className="book-avoid-break">
-                <div className="mb-2 flex items-baseline justify-between border-b border-slate-200 pb-1">
+                <div className="mb-2 flex items-baseline justify-between border-b border-neutral-200 pb-1">
                   <a
                     href={`#stage-${stage.stageNumber}`}
-                    className="text-sm font-bold text-blue-900 hover:underline"
+                    className="text-sm font-bold text-neutral-900 hover:underline"
                   >
                     STAGE {stage.stageNumber} — {stage.title.en}
                   </a>
                   {showBn && stage.title.bn && (
-                    <span className="text-xs text-slate-500">{stage.title.bn}</span>
+                    <span className="text-xs text-neutral-500">{stage.title.bn}</span>
                   )}
                 </div>
                 <ol className="space-y-1.5 pl-1">
@@ -445,21 +445,21 @@ export function GrammarBookDocument({
                     >
                       <a
                         href={`#chapter-${lesson.number}`}
-                        className="flex min-w-0 flex-1 items-baseline gap-2.5 text-slate-800 hover:text-blue-800"
+                        className="flex min-w-0 flex-1 items-baseline gap-2.5 text-neutral-800 hover:text-black"
                       >
-                        <span className="w-6 shrink-0 font-mono text-[11px] font-bold text-slate-400">
+                        <span className="w-6 shrink-0 font-mono text-[11px] font-bold text-neutral-400">
                           {lesson.number.padStart(2, "0")}
                         </span>
                         <span>
                           <span className="font-medium">{lesson.title.en}</span>
                           {showBn && lesson.title.bn && (
-                            <span className="ml-1.5 text-[11px] text-slate-500">
+                            <span className="ml-1.5 text-[11px] text-neutral-500">
                               — {lesson.title.bn}
                             </span>
                           )}
                         </span>
                       </a>
-                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+                      <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-neutral-600">
                         {lesson.cefr}
                       </span>
                     </li>
@@ -469,7 +469,7 @@ export function GrammarBookDocument({
             ))}
 
             {includeDrills && includeAnswers && (
-              <div className="border-t border-slate-300 pt-3">
+              <div className="border-t border-neutral-300 pt-3">
                 <a
                   href="#appendix-answer-key"
                   className="text-sm font-bold text-emerald-900 hover:underline"
@@ -492,34 +492,34 @@ export function GrammarBookDocument({
             {isFullBook && (
             <section
               id={`stage-${stage.stageNumber}`}
-              className="book-stage-divider flex flex-col justify-center border-y border-slate-200 bg-slate-50/80 px-10 py-16 sm:px-16 print:border-none print:bg-white print:px-4"
+              className="book-stage-divider flex flex-col justify-center border-y border-neutral-200 bg-neutral-50/80 px-10 py-16 sm:px-16 print:border-none print:bg-white print:px-4"
             >
               <div className="max-w-xl">
-                <span className="inline-block rounded-full bg-blue-900 px-3.5 py-1 text-xs font-bold tracking-widest uppercase text-white">
+                <span className="inline-block rounded-full bg-neutral-900 px-3.5 py-1 text-xs font-bold tracking-widest uppercase text-white">
                   Part {stage.stageNumber} of {stages.length}
                 </span>
-                <h2 className="book-serif mt-5 text-4xl font-bold tracking-tight text-slate-900">
+                <h2 className="book-serif mt-5 text-4xl font-bold tracking-tight text-neutral-900">
                   Stage {stage.stageNumber}: {stage.title.en}
                 </h2>
                 {showBn && stage.title.bn && (
-                  <p className="mt-2 text-lg font-medium text-blue-900">
+                  <p className="mt-2 text-lg font-medium text-neutral-900">
                     {stage.title.bn}
                   </p>
                 )}
                 {stage.subtitle?.en && (
-                  <p className="mt-4 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-4 text-sm leading-relaxed text-neutral-600">
                     {stage.subtitle.en}
                   </p>
                 )}
 
-                <div className="mt-8 border-t border-slate-300 pt-5">
-                  <div className="text-[11px] font-bold tracking-widest uppercase text-slate-500">
+                <div className="mt-8 border-t border-neutral-300 pt-5">
+                  <div className="text-[11px] font-bold tracking-widest uppercase text-neutral-500">
                     Chapters in This Stage
                   </div>
-                  <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
+                  <ul className="mt-3 space-y-1.5 text-xs text-neutral-700">
                     {stage.lessons.map((l) => (
                       <li key={l.slug} className="flex items-baseline gap-2">
-                        <span className="font-mono font-bold text-blue-800">
+                        <span className="font-mono font-bold text-neutral-700">
                           Ch. {l.number}
                         </span>
                         <span className="font-medium">{l.title.en}</span>
@@ -539,12 +539,12 @@ export function GrammarBookDocument({
                 className={`${isSingleChapter && !includeCover ? "" : "book-chapter"} px-8 py-10 sm:px-14 print:px-0 print:py-2`}
               >
                 {/* Chapter Header */}
-                <div className="border-b-2 border-slate-900 pb-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold tracking-wider uppercase text-blue-800">
+                <div className="border-b-2 border-neutral-900 pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold tracking-wider uppercase text-neutral-700">
                     <span>
                       Stage {stage.stageNumber} · Chapter {lesson.number}
                     </span>
-                    <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[10px] text-blue-900">
+                    <span className="rounded border border-neutral-300 bg-neutral-100 px-2 py-0.5 font-mono text-[10px] text-neutral-900">
                       CEFR {lesson.cefr} ·{" "}
                       {
                         calculateLessonReadingTime(lesson, {
@@ -555,20 +555,20 @@ export function GrammarBookDocument({
                     </span>
                   </div>
 
-                  <h2 className="book-serif mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+                  <h2 className="book-serif mt-2 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
                     {lesson.title.en}
                   </h2>
                   {showBn && lesson.title.bn && (
-                    <p className="mt-1 text-base font-medium text-slate-700">
+                    <p className="mt-1 text-base font-medium text-neutral-700">
                       {lesson.title.bn}
                     </p>
                   )}
 
-                  <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-3 text-xs leading-relaxed text-neutral-600">
                     {lesson.subtitle.en}
                   </p>
                   {showBn && lesson.subtitle.bn && (
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                    <p className="mt-1 text-xs leading-relaxed text-neutral-500">
                       {lesson.subtitle.bn}
                     </p>
                   )}
@@ -579,20 +579,20 @@ export function GrammarBookDocument({
                   {lesson.sections.map((section) => (
                     <div key={section.id} className="space-y-3">
                       <div className="book-section-heading">
-                        <h3 className="book-serif text-lg font-bold text-slate-900">
+                        <h3 className="book-serif text-lg font-bold text-neutral-900">
                           {section.heading.en}
                         </h3>
                         {showBn && section.heading.bn && (
-                          <p className="text-xs font-medium text-blue-900/80">
+                          <p className="text-xs font-medium text-neutral-600">
                             {section.heading.bn}
                           </p>
                         )}
                       </div>
 
-                      <div className="space-y-1.5 text-[13px] leading-relaxed text-slate-800">
+                      <div className="space-y-1.5 text-[13px] leading-relaxed text-neutral-800">
                         <p>{section.body.en}</p>
                         {showBn && section.body.bn && (
-                          <p className="text-[12.5px] text-slate-600">
+                          <p className="text-[12.5px] text-neutral-600">
                             {section.body.bn}
                           </p>
                         )}
@@ -600,7 +600,7 @@ export function GrammarBookDocument({
 
                       {/* Formula Callout */}
                       {section.formula && (
-                        <div className="book-formula-box rounded-md border-l-4 border-blue-800 bg-slate-900 px-4 py-2.5 font-mono text-[11.5px] leading-relaxed text-sky-100">
+                        <div className="book-formula-box rounded-md border-l-4 border-white/40 bg-neutral-900 px-4 py-2.5 font-mono text-[11.5px] leading-relaxed text-neutral-100">
                           {section.formula}
                         </div>
                       )}
@@ -618,28 +618,28 @@ export function GrammarBookDocument({
                       {section.table && (
                         <div className="book-table-wrap overflow-x-auto pt-1">
                           {section.table.caption && (
-                            <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-slate-600">
+                            <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-neutral-600">
                               {section.table.caption.en}
                               {showBn && section.table.caption.bn && (
-                                <span className="ml-1.5 font-normal normal-case text-slate-500">
+                                <span className="ml-1.5 font-normal normal-case text-neutral-500">
                                   ({section.table.caption.bn})
                                 </span>
                               )}
                             </div>
                           )}
-                          <table className="w-full border-collapse border border-slate-300 text-left text-[11.5px]">
+                          <table className="w-full border-collapse border border-neutral-300 text-left text-[11.5px]">
                             <thead>
-                              <tr className="bg-slate-100">
+                              <tr className="bg-neutral-100">
                                 {section.table.headers.map((header, hIdx) => {
                                   const h = normalizeText(header as TextLike);
                                   return (
                                     <th
                                       key={hIdx}
-                                      className="border border-slate-300 px-2.5 py-2 font-bold text-slate-900"
+                                      className="border border-neutral-300 px-2.5 py-2 font-bold text-neutral-900"
                                     >
                                       <div>{h.en}</div>
                                       {showBn && h.bn && (
-                                        <div className="text-[10px] font-medium text-slate-600">
+                                        <div className="text-[10px] font-medium text-neutral-600">
                                           {h.bn}
                                         </div>
                                       )}
@@ -653,13 +653,13 @@ export function GrammarBookDocument({
                                 <tr
                                   key={rIdx}
                                   className={
-                                    rIdx % 2 === 1 ? "bg-slate-50/70" : "bg-white"
+                                    rIdx % 2 === 1 ? "bg-neutral-50/70" : "bg-white"
                                   }
                                 >
                                   {row.map((cell, cIdx) => (
                                     <td
                                       key={cIdx}
-                                      className="border border-slate-300 px-2.5 py-2 align-top"
+                                      className="border border-neutral-300 px-2.5 py-2 align-top"
                                     >
                                       {renderCell(cell as TextLike)}
                                     </td>
@@ -677,13 +677,13 @@ export function GrammarBookDocument({
                           {section.examples.map((ex, eIdx) => (
                             <div
                               key={eIdx}
-                              className="book-example-item rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2 text-[12px]"
+                              className="book-example-item rounded-md border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-[12px]"
                             >
-                              <div className="font-medium text-slate-900">
+                              <div className="font-medium text-neutral-900">
                                 {ex.en}
                               </div>
                               {showBn && ex.bn && (
-                                <div className="mt-0.5 text-[11.5px] text-slate-600">
+                                <div className="mt-0.5 text-[11.5px] text-neutral-600">
                                   {ex.bn}
                                 </div>
                               )}
@@ -698,7 +698,7 @@ export function GrammarBookDocument({
                           {section.comparisons.map((comp, cIdx) => (
                             <div
                               key={cIdx}
-                              className="book-comparison-card rounded-md border border-slate-200 bg-white p-3 text-[12px]"
+                              className="book-comparison-card rounded-md border border-neutral-200 bg-white p-3 text-[12px]"
                             >
                               <div className="flex items-start gap-2 text-rose-800">
                                 <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -714,10 +714,10 @@ export function GrammarBookDocument({
                                   <span>{comp.correct}</span>
                                 </div>
                               </div>
-                              <div className="mt-2 border-t border-slate-100 pt-1.5 text-[11.5px] text-slate-700">
+                              <div className="mt-2 border-t border-neutral-100 pt-1.5 text-[11.5px] text-neutral-700">
                                 <div>{comp.explanation.en}</div>
                                 {showBn && comp.explanation.bn && (
-                                  <div className="mt-0.5 text-slate-500">
+                                  <div className="mt-0.5 text-neutral-500">
                                     {comp.explanation.bn}
                                   </div>
                                 )}
@@ -732,11 +732,11 @@ export function GrammarBookDocument({
                         <div className="book-note-box flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[12px]">
                           <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                           <div>
-                            <div className="font-medium text-slate-900">
+                            <div className="font-medium text-neutral-900">
                               {section.note.en}
                             </div>
                             {showBn && section.note.bn && (
-                              <div className="mt-0.5 text-[11.5px] text-slate-700">
+                              <div className="mt-0.5 text-[11.5px] text-neutral-700">
                                 {section.note.bn}
                               </div>
                             )}
@@ -748,14 +748,14 @@ export function GrammarBookDocument({
 
                   {/* Practice Drill Section (Questions only — answers in Appendix!) */}
                   {includeDrills && lesson.drill && lesson.drill.length > 0 && (
-                    <div className="mt-8 border-t-2 border-slate-200 pt-5">
+                    <div className="mt-8 border-t-2 border-neutral-200 pt-5">
                       <div className="book-section-heading mb-3 flex items-baseline justify-between">
-                        <h3 className="book-serif text-base font-bold text-slate-900">
+                        <h3 className="book-serif text-base font-bold text-neutral-900">
                           Chapter {lesson.number} Practice Drill
                           {showBn ? " (অনুশীলনী)" : ""}
                         </h3>
                         {includeAnswers && (
-                          <span className="text-[10.5px] text-slate-500">
+                          <span className="text-[10.5px] text-neutral-500">
                             Answers in Appendix
                           </span>
                         )}
@@ -765,13 +765,13 @@ export function GrammarBookDocument({
                         {lesson.drill.map((q, qIdx) => (
                           <div
                             key={q.id}
-                            className="book-drill-item rounded-md border border-slate-200 p-3 text-[12px]"
+                            className="book-drill-item rounded-md border border-neutral-200 p-3 text-[12px]"
                           >
-                            <div className="font-semibold text-slate-900">
+                            <div className="font-semibold text-neutral-900">
                               {qIdx + 1}. {q.prompt.en}
                             </div>
                             {showBn && q.prompt.bn && (
-                              <div className="mt-0.5 text-[11.5px] text-slate-600">
+                              <div className="mt-0.5 text-[11.5px] text-neutral-600">
                                 {q.prompt.bn}
                               </div>
                             )}
@@ -790,9 +790,9 @@ export function GrammarBookDocument({
                                   {q.options.map((opt, oIdx) => (
                                     <li
                                       key={oIdx}
-                                      className="flex min-w-0 items-baseline gap-1.5 text-[11.5px] leading-snug text-slate-800"
+                                      className="flex min-w-0 items-baseline gap-1.5 text-[11.5px] leading-snug text-neutral-800"
                                     >
-                                      <span className="shrink-0 font-mono font-bold text-slate-500">
+                                      <span className="shrink-0 font-mono font-bold text-neutral-500">
                                         ({OPTION_LETTERS[oIdx] ?? oIdx + 1})
                                       </span>
                                       <span className="min-w-0 break-words">
@@ -822,15 +822,15 @@ export function GrammarBookDocument({
             id="appendix-answer-key"
             className="book-answer-key px-8 py-12 sm:px-14 print:px-0 print:py-2"
           >
-            <div className="border-b-2 border-slate-900 pb-4">
+            <div className="border-b-2 border-neutral-900 pb-4">
               <p className="text-xs font-semibold tracking-widest uppercase text-emerald-800">
                 Appendix
               </p>
-              <h2 className="book-serif mt-1 text-3xl font-bold text-slate-900">
+              <h2 className="book-serif mt-1 text-3xl font-bold text-neutral-900">
                 Complete Practice Drill Answer Key
               </h2>
               {showBn && (
-                <p className="mt-0.5 text-sm text-slate-600">
+                <p className="mt-0.5 text-sm text-neutral-600">
                   সকল অধ্যায়ের অনুশীলনীর ব্যাখ্যাসহ সম্পূর্ণ উত্তরপত্র
                 </p>
               )}
@@ -841,21 +841,21 @@ export function GrammarBookDocument({
                 if (!lesson.drill || lesson.drill.length === 0) return null;
                 return (
                   <div key={`ans-${lesson.number}`} className="space-y-2">
-                    <h3 className="book-section-heading border-b border-slate-200 pb-1 text-xs font-bold uppercase tracking-wide text-blue-900">
+                    <h3 className="book-section-heading border-b border-neutral-200 pb-1 text-xs font-bold uppercase tracking-wide text-neutral-900">
                       Chapter {lesson.number}: {lesson.title.en}
                     </h3>
                     <div className="space-y-1.5">
                       {lesson.drill.map((q, qIdx) => (
                         <div
                           key={`ans-${q.id}`}
-                          className="book-avoid-break text-[11px] leading-snug text-slate-800"
+                          className="book-avoid-break text-[11px] leading-snug text-neutral-800"
                         >
                           <span className="font-mono font-bold text-emerald-800">
                             Q{qIdx + 1}: ({OPTION_LETTERS[q.correctIndex]})
                           </span>{" "}
                           <span>{q.explanation.en}</span>
                           {showBn && q.explanation.bn && (
-                            <span className="ml-1.5 text-slate-500">
+                            <span className="ml-1.5 text-neutral-500">
                               — {q.explanation.bn}
                             </span>
                           )}

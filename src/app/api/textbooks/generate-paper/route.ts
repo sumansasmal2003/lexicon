@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB, isMongoConfigured } from "@/lib/mongodb";
 import { generateAiJson, isAiConfigured } from "@/lib/ai";
-import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { checkRateLimitAsync, rateLimitResponse } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 import Chapter from "@/models/Chapter";
@@ -102,7 +102,7 @@ function normalizeGroups(
 }
 
 export async function POST(req: Request) {
-  const rl = checkRateLimit(req, "generate-paper", 10, 10 * 60_000);
+  const rl = await checkRateLimitAsync(req, "generate-paper", 10, 10 * 60_000);
   if (!rl.allowed) return rateLimitResponse(rl);
 
   if (!isMongoConfigured()) {

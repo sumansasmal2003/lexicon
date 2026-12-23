@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateAiJson, isAiConfigured } from "@/lib/ai";
-import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { checkRateLimitAsync, rateLimitResponse } from "@/lib/rate-limit";
 import { getGrammarLessonFromDb } from "@/lib/grammar-db";
 
 export const maxDuration = 60;
@@ -67,7 +67,7 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ stage: string; slug: string }> }
 ) {
-  const rl = checkRateLimit(req, "grammar-tutor", 25, 5 * 60_000);
+  const rl = await checkRateLimitAsync(req, "grammar-tutor", 25, 5 * 60_000);
   if (!rl.allowed) return rateLimitResponse(rl);
 
   if (!isAiConfigured()) {

@@ -3,15 +3,15 @@
    ========================================================= */
 
 .book-root {
-  --book-ink: #111827;
-  --book-muted: #4b5563;
-  --book-border: #d1d5db;
-  --book-accent: #1e3a8a;
-  --book-accent-soft: #eff6ff;
+  --book-ink: #0a0a0a;
+  --book-muted: #525252;
+  --book-border: #d4d4d4;
+  --book-accent: #0a0a0a;
+  --book-accent-soft: #f5f5f5;
   --book-paper: #ffffff;
   font-family: var(--font-jakarta), var(--font-bengali), system-ui, sans-serif;
   color: var(--book-ink);
-  background: #e5e7eb;
+  background: #ebebeb;
   color-scheme: light;
   min-height: 100vh;
 }
@@ -26,7 +26,7 @@
     max-width: 210mm;
     margin: 24px auto;
     background: var(--book-paper);
-    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12);
     border-radius: 6px;
     overflow: hidden;
   }
@@ -54,8 +54,8 @@
     content: "LEXICON · ENGLISH GRAMMAR COMPENDIUM";
     font-size: 7.5pt;
     letter-spacing: 0.08em;
-    color: #6b7280;
-    border-bottom: 0.5pt solid #e5e7eb;
+    color: #737373;
+    border-bottom: 0.5pt solid #e5e5e5;
     padding-bottom: 4pt;
     margin-bottom: 6pt;
   }
@@ -64,8 +64,8 @@
     content: "VECTOR PRINT EDITION";
     font-size: 7.5pt;
     letter-spacing: 0.06em;
-    color: #6b7280;
-    border-bottom: 0.5pt solid #e5e7eb;
+    color: #737373;
+    border-bottom: 0.5pt solid #e5e5e5;
     padding-bottom: 4pt;
     margin-bottom: 6pt;
   }
@@ -73,7 +73,7 @@
   @bottom-center {
     content: "— " counter(page) " —";
     font-size: 8.5pt;
-    color: #4b5563;
+    color: #525252;
     padding-top: 6pt;
   }
 }
@@ -107,7 +107,7 @@
   html,
   body {
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #0a0a0a !important;
     color-scheme: light !important;
     margin: 0 !important;
     padding: 0 !important;

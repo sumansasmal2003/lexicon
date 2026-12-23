@@ -22,14 +22,18 @@ export interface FlashcardItem {
   speakText?: string;
 }
 
+export type Sm2RatingQuality = 1 | 3 | 4 | 5;
+
 function FlashcardDeckModalInner({
   onClose,
   title,
   cards,
+  onRateSm2,
 }: {
   onClose: () => void;
   title: string;
   cards: FlashcardItem[];
+  onRateSm2?: (cardId: string, quality: Sm2RatingQuality) => void;
 }) {
   const { lang } = useLanguage();
   const [deck, setDeck] = useState<FlashcardItem[]>(cards);
@@ -42,8 +46,12 @@ function FlashcardDeckModalInner({
   const active = deck[index];
 
   const gradeCard = useCallback(
-    (knew: boolean) => {
+    (knew: boolean, sm2Quality?: Sm2RatingQuality) => {
       if (!active || isDone) return;
+      if (onRateSm2) {
+        const q: Sm2RatingQuality = sm2Quality ?? (knew ? 4 : 1);
+        onRateSm2(active.id, q);
+      }
       if (knew) {
         setGotItIds((prev) => [...prev, active.id]);
       } else {
@@ -52,7 +60,7 @@ function FlashcardDeckModalInner({
       setFlipped(false);
       window.setTimeout(() => setIndex((i) => i + 1), 100);
     },
-    [active, isDone]
+    [active, isDone, onRateSm2]
   );
 
   const shuffleDeck = useCallback(() => {
@@ -90,10 +98,18 @@ function FlashcardDeckModalInner({
           e.preventDefault();
           setFlipped((f) => !f);
         }
+      } else if (onRateSm2 && !isDone && e.key === "1") {
+        gradeCard(false, 1);
+      } else if (onRateSm2 && !isDone && e.key === "2") {
+        gradeCard(true, 3);
+      } else if (onRateSm2 && !isDone && e.key === "3") {
+        gradeCard(true, 4);
+      } else if (onRateSm2 && !isDone && e.key === "4") {
+        gradeCard(true, 5);
       } else if (e.key === "ArrowRight") {
-        if (!isDone) gradeCard(true);
+        if (!isDone) gradeCard(true, 4);
       } else if (e.key === "ArrowLeft") {
-        if (!isDone) gradeCard(false);
+        if (!isDone) gradeCard(false, 1);
       } else if (e.key.toLowerCase() === "s") {
         shuffleDeck();
       }
@@ -104,7 +120,7 @@ function FlashcardDeckModalInner({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [onClose, isDone, gradeCard, shuffleDeck]);
+  }, [onClose, isDone, gradeCard, shuffleDeck, onRateSm2]);
 
   const pct =
     deck.length > 0 ? Math.round((Math.min(index, deck.length) / deck.length) * 100) : 0;
@@ -292,33 +308,91 @@ function FlashcardDeckModalInner({
                     </div>
                   </div>
 
-                  {/* Grading Buttons */}
-                  <div className="mt-4 grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => gradeCard(false)}
-                      className="flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface-inset text-xs font-semibold text-ink-body transition hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-800 dark:hover:text-amber-900 dark:text-amber-200"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>
-                        {lang === "bn" ? "আবার শিখতে হবে" : "Still Learning"}
-                      </span>
-                      <kbd className="hidden rounded border border-line px-1 py-0.5 font-mono text-[10px] sm:inline">
-                        ←
-                      </kbd>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => gradeCard(true)}
-                      className="studio-btn-primary flex h-11 items-center justify-center gap-2 rounded-xl text-xs font-semibold transition"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>{lang === "bn" ? "জানা হয়ে গেছে" : "Got It"}</span>
-                      <kbd className="hidden rounded border border-accent-fg/25 px-1 py-0.5 font-mono text-[10px] sm:inline">
-                        →
-                      </kbd>
-                    </button>
-                  </div>
+                  {/* Grading Buttons (SM-2 4-button mode when onRateSm2 is wired) */}
+                  {onRateSm2 ? (
+                    <div className="mt-4 grid grid-cols-4 gap-2">
+                      {(
+                        [
+                          {
+                            q: 1 as const,
+                            knew: false,
+                            label: lang === "bn" ? "আবার" : "Again",
+                            sub: "Now",
+                            keyHint: "1",
+                            cls: "border-rose-500/35 bg-rose-500/10 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300",
+                          },
+                          {
+                            q: 3 as const,
+                            knew: true,
+                            label: lang === "bn" ? "কঠিন" : "Hard",
+                            sub: "1–3d",
+                            keyHint: "2",
+                            cls: "border-amber-500/35 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300",
+                          },
+                          {
+                            q: 4 as const,
+                            knew: true,
+                            label: lang === "bn" ? "ভালো" : "Good",
+                            sub: "1–6d",
+                            keyHint: "3",
+                            cls: "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300",
+                          },
+                          {
+                            q: 5 as const,
+                            knew: true,
+                            label: lang === "bn" ? "সহজ" : "Easy",
+                            sub: "3–8d+",
+                            keyHint: "4",
+                            cls: "studio-btn-primary border-transparent",
+                          },
+                        ] as const
+                      ).map((btn) => (
+                        <button
+                          key={btn.q}
+                          type="button"
+                          onClick={() => gradeCard(btn.knew, btn.q)}
+                          className={`flex h-12 flex-col items-center justify-center rounded-xl border text-xs font-semibold transition ${btn.cls}`}
+                        >
+                          <span className="flex items-center gap-1">
+                            <span>{btn.label}</span>
+                            <kbd className="hidden rounded border border-current/25 px-1 font-mono text-[9px] opacity-75 sm:inline">
+                              {btn.keyHint}
+                            </kbd>
+                          </span>
+                          <span className="font-mono text-[9.5px] opacity-75">
+                            {btn.sub}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-4 grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => gradeCard(false)}
+                        className="flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface-inset text-xs font-semibold text-ink-body transition hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>
+                          {lang === "bn" ? "আবার শিখতে হবে" : "Still Learning"}
+                        </span>
+                        <kbd className="hidden rounded border border-line px-1 py-0.5 font-mono text-[10px] sm:inline">
+                          ←
+                        </kbd>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => gradeCard(true)}
+                        className="studio-btn-primary flex h-11 items-center justify-center gap-2 rounded-xl text-xs font-semibold transition"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>{lang === "bn" ? "জানা হয়ে গেছে" : "Got It"}</span>
+                        <kbd className="hidden rounded border border-accent-fg/25 px-1 py-0.5 font-mono text-[10px] sm:inline">
+                          →
+                        </kbd>
+                      </button>
+                    </div>
+                  )}
                 </>
               )
             )}
@@ -335,11 +409,13 @@ export function FlashcardModal({
   onClose,
   title,
   cards,
+  onRateSm2,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   cards: FlashcardItem[];
+  onRateSm2?: (cardId: string, quality: Sm2RatingQuality) => void;
 }) {
   if (!open || typeof document === "undefined") return null;
   const deckKey = `${cards.length}-${cards[0]?.id ?? "empty"}-${cards[cards.length - 1]?.id ?? "empty"}`;
@@ -349,6 +425,7 @@ export function FlashcardModal({
       onClose={onClose}
       title={title}
       cards={cards}
+      onRateSm2={onRateSm2}
     />
   );
 }

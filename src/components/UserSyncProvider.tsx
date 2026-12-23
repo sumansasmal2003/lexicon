@@ -16,14 +16,25 @@ import {
   linkAndHydrateDeviceId,
   restoreAndHydrateHardwareId,
   syncFullLocalStateToCloud,
+  updateDeviceSyncPin,
 } from "@/lib/user-sync";
 
 interface UserSyncContextValue extends UserSyncSnapshot {
   syncNow: () => Promise<boolean>;
   linkDevice: (
-    newDeviceId: string
-  ) => Promise<{ ok: boolean; deviceId?: string; error?: string }>;
+    newDeviceId: string,
+    pin?: string
+  ) => Promise<{
+    ok: boolean;
+    deviceId?: string;
+    pinRequired?: boolean;
+    error?: string;
+  }>;
   restoreHardwareDevice: () => Promise<{ ok: boolean; deviceId: string }>;
+  setSyncPin: (
+    newPin: string | null,
+    currentPin?: string
+  ) => Promise<{ ok: boolean; hasSyncPin?: boolean; error?: string }>;
 }
 
 const UserSyncContext = createContext<UserSyncContextValue>({
@@ -31,10 +42,13 @@ const UserSyncContext = createContext<UserSyncContextValue>({
   deviceLabel: "Web Browser",
   status: "idle",
   connected: false,
+  hasSyncPin: false,
+  pinLocked: false,
   lastSyncedAt: null,
   syncNow: async () => false,
   linkDevice: async () => ({ ok: false }),
   restoreHardwareDevice: async () => ({ ok: false, deviceId: "" }),
+  setSyncPin: async () => ({ ok: false }),
 });
 
 export function UserSyncProvider({ children }: { children: React.ReactNode }) {
@@ -46,7 +60,6 @@ export function UserSyncProvider({ children }: { children: React.ReactNode }) {
     const onStatus = () => setSnap(getUserSyncSnapshot());
     window.addEventListener(USER_SYNC_STATUS_EVENT, onStatus);
 
-    // Bootstrap static Device ID + MongoDB user profile on mount
     const bootTimer = window.setTimeout(() => {
       void hydrateUserFromCloud();
     }, 0);
@@ -76,13 +89,20 @@ export function UserSyncProvider({ children }: { children: React.ReactNode }) {
     return res.ok;
   }, []);
 
-  const linkDevice = useCallback(async (newDeviceId: string) => {
-    return linkAndHydrateDeviceId(newDeviceId);
+  const linkDevice = useCallback(async (newDeviceId: string, pin?: string) => {
+    return linkAndHydrateDeviceId(newDeviceId, pin);
   }, []);
 
   const restoreHardwareDevice = useCallback(async () => {
     return restoreAndHydrateHardwareId();
   }, []);
+
+  const setSyncPin = useCallback(
+    async (newPin: string | null, currentPin?: string) => {
+      return updateDeviceSyncPin(newPin, currentPin);
+    },
+    []
+  );
 
   return (
     <UserSyncContext.Provider
@@ -91,6 +111,7 @@ export function UserSyncProvider({ children }: { children: React.ReactNode }) {
         syncNow,
         linkDevice,
         restoreHardwareDevice,
+        setSyncPin,
       }}
     >
       {children}

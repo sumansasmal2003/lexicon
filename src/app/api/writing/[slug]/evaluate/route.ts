@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateAiJson, isAiConfigured } from "@/lib/ai";
-import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { checkRateLimitAsync, rateLimitResponse } from "@/lib/rate-limit";
 import { getWritingGuideFromDb } from "@/lib/writing-db";
 
 export const maxDuration = 60;
@@ -39,7 +39,7 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const rl = checkRateLimit(req, "writing-eval", 15, 5 * 60_000);
+  const rl = await checkRateLimitAsync(req, "writing-eval", 15, 5 * 60_000);
   if (!rl.allowed) return rateLimitResponse(rl);
 
   if (!isAiConfigured()) {

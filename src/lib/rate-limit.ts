@@ -9,6 +9,12 @@ export interface RateLimitResult {
   limit: number;
   remaining: number;
   retryAfterSec: number;
+  backend?: "upstash-redis" | "in-memory";
+}
+
+export interface RateLimitBackendStatus {
+  backend: "upstash-redis" | "in-memory";
+  configured: boolean;
 }
 
 declare global {
@@ -22,6 +28,16 @@ const store =
 
 const PRUNE_INTERVAL_MS = 60_000;
 const MAX_STORE_KEYS = 5_000;
+
+export function getRateLimitBackendStatus(): RateLimitBackendStatus {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const configured = Boolean(url && token);
+  return {
+    backend: configured ? "upstash-redis" : "in-memory",
+    configured,
+  };
+}
 
 function getClientIp(req: Request): string {
   const xff = req.headers.get("x-forwarded-for");
@@ -49,7 +65,6 @@ function pruneIfNeeded(now: number, maxAgeMs: number) {
       entry.timestamps = fresh;
     }
   }
-  // Safety cap if under heavy distributed spray
   if (store.size > MAX_STORE_KEYS) {
     const dropCount = store.size - MAX_STORE_KEYS;
     let dropped = 0;
@@ -61,9 +76,8 @@ function pruneIfNeeded(now: number, maxAgeMs: number) {
 }
 
 /**
- * Sliding-window per-IP rate limiter for AI and compute-heavy API routes.
- * Note: In multi-region serverless deployments this limits per warm instance;
- * swap in Redis/Upstash if strict global enforcement is needed.
+ * Synchronous in-memory sliding-window per-IP rate limiter.
+ * Used locally and as automatic fallback when Upstash Redis is not configured.
  */
 export function checkRateLimit(
   req: Request,
@@ -81,9 +95,18 @@ export function checkRateLimit(
 
   if (recent.length >= limit) {
     const oldest = recent[0] ?? now;
-    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldest + windowMs - now) / 1000)
+    );
     store.set(key, { timestamps: recent });
-    return { allowed: false, limit, remaining: 0, retryAfterSec };
+    return {
+      allowed: false,
+      limit,
+      remaining: 0,
+      retryAfterSec,
+      backend: "in-memory",
+    };
   }
 
   recent.push(now);
@@ -93,7 +116,83 @@ export function checkRateLimit(
     limit,
     remaining: Math.max(0, limit - recent.length),
     retryAfterSec: 0,
+    backend: "in-memory",
   };
+}
+
+/**
+ * Distributed per-IP rate limiter backed by Upstash Redis REST API
+ * (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`), with automatic
+ * fallback to the in-memory sliding window when Upstash is unset or unreachable.
+ */
+export async function checkRateLimitAsync(
+  req: Request,
+  bucket: string,
+  limit: number,
+  windowMs: number
+): Promise<RateLimitResult> {
+  const restUrl = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
+  const restToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+
+  if (!restUrl || !restToken) {
+    return checkRateLimit(req, bucket, limit, windowMs);
+  }
+
+  const windowSlot = Math.floor(Date.now() / Math.max(1000, windowMs));
+  const redisKey = `lexicon:rl:${bucket}:${getClientIp(req)}:${windowSlot}`;
+  const ttlSec = Math.max(2, Math.ceil(windowMs / 1000) + 2);
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    const res = await fetch(`${restUrl}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${restToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", redisKey],
+        ["EXPIRE", redisKey, ttlSec, "NX"],
+        ["TTL", redisKey],
+      ]),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      return checkRateLimit(req, bucket, limit, windowMs);
+    }
+
+    const data = (await res.json()) as { result?: number | string }[];
+    const count = Number(data?.[0]?.result ?? 0);
+    const ttl = Math.max(1, Number(data?.[2]?.result ?? ttlSec));
+
+    if (!Number.isFinite(count) || count <= 0) {
+      return checkRateLimit(req, bucket, limit, windowMs);
+    }
+
+    if (count > limit) {
+      return {
+        allowed: false,
+        limit,
+        remaining: 0,
+        retryAfterSec: ttl,
+        backend: "upstash-redis",
+      };
+    }
+
+    return {
+      allowed: true,
+      limit,
+      remaining: Math.max(0, limit - count),
+      retryAfterSec: 0,
+      backend: "upstash-redis",
+    };
+  } catch {
+    return checkRateLimit(req, bucket, limit, windowMs);
+  }
 }
 
 export function rateLimitResponse(result: RateLimitResult): NextResponse {

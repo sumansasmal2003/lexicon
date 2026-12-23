@@ -15,20 +15,25 @@ import {
   Database,
   Link2,
   Loader2,
+  Lock,
   PenTool,
+  QrCode,
   RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
   Terminal,
   Timer,
+  Users,
   X,
 } from "lucide-react";
 import { getMistakeCount } from "@/lib/mistake-store";
 import { useGrammarMeta } from "./GrammarMetaProvider";
 import { LangMode, useLanguage } from "./LanguageProvider";
 import { ThemeToggle } from "./ThemeToggle";
+import { VoiceControlsBar } from "./SpeakButton";
 import { LexiconLogoBadge } from "./LexiconLogo";
+import { DeviceQrModal } from "./DeviceQrModal";
 import { useUserSync } from "./UserSyncProvider";
 import { showToast } from "./StudioToast";
 
@@ -51,6 +56,7 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
     deviceId,
     status: syncStatus,
     connected: syncConnected,
+    hasSyncPin,
     syncNow,
     linkDevice,
     restoreHardwareDevice,
@@ -59,8 +65,11 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
   const [mistakeCount, setMistakeCount] = useState(0);
   const [filterText, setFilterText] = useState("");
   const [copiedDeviceId, setCopiedDeviceId] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkInput, setLinkInput] = useState("");
+  const [linkPinInput, setLinkPinInput] = useState("");
+  const [linkNeedsPin, setLinkNeedsPin] = useState(false);
   const [linking, setLinking] = useState(false);
 
   useEffect(() => {
@@ -161,6 +170,8 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
 
               <ThemeToggle variant="segmented" />
 
+              <VoiceControlsBar compact />
+
               {/* Mobile Device Sync & Link Card */}
               <div className="rounded-xl border border-line bg-surface-inset p-2.5 text-[11px]">
                 <div className="flex items-center justify-between gap-2">
@@ -181,6 +192,21 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
                     </span>
                   </span>
                   <div className="flex items-center gap-1">
+                    {hasSyncPin && (
+                      <Lock
+                        className="mr-0.5 h-3 w-3 text-emerald-600 dark:text-emerald-400"
+                        aria-label="PIN protected"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      disabled={!deviceId}
+                      onClick={() => setQrOpen(true)}
+                      aria-label="Show QR code and Sync PIN"
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink disabled:opacity-45"
+                    >
+                      <QrCode className="h-3 w-3" />
+                    </button>
                     <button
                       type="button"
                       disabled={syncStatus === "syncing"}
@@ -245,12 +271,20 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
                       e.preventDefault();
                       if (!linkInput.trim() || linking) return;
                       setLinking(true);
-                      const res = await linkDevice(linkInput.trim());
+                      const res = await linkDevice(
+                        linkInput.trim(),
+                        linkPinInput.trim() || undefined
+                      );
                       setLinking(false);
                       if (res.ok) {
                         setLinkInput("");
+                        setLinkPinInput("");
+                        setLinkNeedsPin(false);
                         setLinkOpen(false);
                         showToast("Device linked & progress loaded!", "success");
+                      } else if (res.pinRequired) {
+                        setLinkNeedsPin(true);
+                        showToast("Sync PIN required for this Device ID", "warn");
                       } else {
                         showToast(res.error || "Invalid Device ID", "warn");
                       }
@@ -263,6 +297,19 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
                       placeholder="Paste dev_... ID"
                       className="w-full rounded-lg border border-line bg-surface px-2 py-1 font-mono text-[11px] text-ink outline-none focus:border-line-strong"
                     />
+                    {linkNeedsPin && (
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={linkPinInput}
+                        onChange={(e) =>
+                          setLinkPinInput(e.target.value.replace(/\D/g, ""))
+                        }
+                        placeholder="4–6 digit Sync PIN"
+                        className="w-full rounded-lg border border-amber-500/45 bg-surface px-2 py-1 font-mono text-[11px] text-ink outline-none focus:border-line-strong"
+                      />
+                    )}
                     <div className="flex items-center justify-between">
                       <button
                         type="button"
@@ -373,6 +420,44 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
                     : "Admin: Writing Database"}
                 </span>
                 <span className="font-mono text-[10px] text-ink-muted">Sync</span>
+              </Link>
+
+              <Link
+                href="/admin/textbooks"
+                onClick={onClose}
+                aria-current={pathname?.startsWith("/admin/textbooks") ? "page" : undefined}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  pathname?.startsWith("/admin/textbooks")
+                    ? "border-accent-border bg-accent-soft text-accent-text"
+                    : "border-line bg-surface-inset text-ink hover:border-accent-border hover:bg-accent-soft/40"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <BookMarked className="h-3.5 w-3.5 text-accent-text" />
+                  {lang === "bn"
+                    ? "অ্যাডমিন: পাঠ্যবই ম্যানেজার"
+                    : "Admin: Textbook Manager"}
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted">CRUD</span>
+              </Link>
+
+              <Link
+                href="/admin/users"
+                onClick={onClose}
+                aria-current={pathname?.startsWith("/admin/users") ? "page" : undefined}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  pathname?.startsWith("/admin/users")
+                    ? "border-accent-border bg-accent-soft text-accent-text"
+                    : "border-line bg-surface-inset text-ink hover:border-accent-border hover:bg-accent-soft/40"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Users className="h-3.5 w-3.5 text-accent-text" />
+                  {lang === "bn"
+                    ? "অ্যাডমিন: ডিভাইস ইউজার"
+                    : "Admin: Device Users"}
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted">Users</span>
               </Link>
 
               <Link
@@ -573,6 +658,7 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
           </motion.aside>
         </>
       )}
+      <DeviceQrModal open={qrOpen} onClose={() => setQrOpen(false)} />
     </AnimatePresence>
   );
 }

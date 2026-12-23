@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookmarkCheck,
+  BookMarked,
   ChevronDown,
   Database,
   Languages,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Terminal,
   Timer,
+  Users,
 } from "lucide-react";
 import { LangMode, useLanguage } from "./LanguageProvider";
 import { MobileNavDrawer } from "./MobileNavDrawer";
@@ -478,6 +480,56 @@ function NavbarInner() {
                         </p>
                         <p className="text-xs text-ink-muted">
                           Auto-sync &amp; edit 16 guides &amp; 96 models
+                        </p>
+                      </div>
+                    </Link>
+
+                    <Link
+                      role="menuitem"
+                      href="/admin/textbooks"
+                      onClick={() => setPracticeOpen(false)}
+                      className={`mt-1 flex items-start gap-3 rounded-xl p-2.5 transition ${
+                        pathname?.startsWith("/admin/textbooks")
+                          ? "bg-tint-active"
+                          : "hover:bg-tint-hover"
+                      }`}
+                    >
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-inset text-ink">
+                        <BookMarked className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink">
+                          {lang === "bn"
+                            ? "অ্যাডমিন: পাঠ্যবই ম্যানেজার"
+                            : "Admin: Textbook Manager"}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          Create &amp; edit Class 1–12 chapters &amp; units
+                        </p>
+                      </div>
+                    </Link>
+
+                    <Link
+                      role="menuitem"
+                      href="/admin/users"
+                      onClick={() => setPracticeOpen(false)}
+                      className={`mt-1 flex items-start gap-3 rounded-xl p-2.5 transition ${
+                        pathname?.startsWith("/admin/users")
+                          ? "bg-tint-active"
+                          : "hover:bg-tint-hover"
+                      }`}
+                    >
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-inset text-ink">
+                        <Users className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink">
+                          {lang === "bn"
+                            ? "অ্যাডমিন: ডিভাইস ইউজার"
+                            : "Admin: Device Users"}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          Synced learner profiles &amp; streaks
                         </p>
                       </div>
                     </Link>

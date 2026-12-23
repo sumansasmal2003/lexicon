@@ -365,28 +365,28 @@ export function BookWidgetTables({
           const rows = IRREGULAR_VERBS.filter((v) => v.pattern === group.key);
           return (
             <div key={group.key} className="book-table-wrap overflow-x-auto">
-              <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-slate-700">
+              <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-neutral-700">
                 {group.title} ({rows.length} Verbs)
                 {showBn && (
-                  <span className="ml-1.5 font-normal normal-case text-slate-500">
+                  <span className="ml-1.5 font-normal normal-case text-neutral-500">
                     — {group.bn}
                   </span>
                 )}
               </div>
-              <table className="w-full border-collapse border border-slate-300 text-left text-[11px]">
+              <table className="w-full border-collapse border border-neutral-300 text-left text-[11px]">
                 <thead>
-                  <tr className="bg-slate-100">
-                    <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+                  <tr className="bg-neutral-100">
+                    <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                       V1 (Base)
                     </th>
-                    <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+                    <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                       V2 (Past)
                     </th>
-                    <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+                    <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                       V3 (Past Participle)
                     </th>
                     {showBn && (
-                      <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+                      <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                         বাংলা অর্থ
                       </th>
                     )}
@@ -396,24 +396,24 @@ export function BookWidgetTables({
                   {rows.map((row, idx) => (
                     <tr
                       key={row.v1}
-                      className={idx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}
+                      className={idx % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}
                     >
-                      <td className="border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-900">
+                      <td className="border border-neutral-300 px-2.5 py-1.5 font-semibold text-neutral-900">
                         {row.v1}
                         {row.note && (
-                          <div className="text-[9.5px] font-normal text-slate-500">
+                          <div className="text-[9.5px] font-normal text-neutral-500">
                             {row.note}
                           </div>
                         )}
                       </td>
-                      <td className="border border-slate-300 px-2.5 py-1.5 font-mono text-slate-800">
+                      <td className="border border-neutral-300 px-2.5 py-1.5 font-mono text-neutral-800">
                         {row.v2}
                       </td>
-                      <td className="border border-slate-300 px-2.5 py-1.5 font-mono text-slate-800">
+                      <td className="border border-neutral-300 px-2.5 py-1.5 font-mono text-neutral-800">
                         {row.v3}
                       </td>
                       {showBn && (
-                        <td className="border border-slate-300 px-2.5 py-1.5 text-slate-700">
+                        <td className="border border-neutral-300 px-2.5 py-1.5 text-neutral-700">
                           {row.bn}
                         </td>
                       )}
@@ -448,19 +448,19 @@ export function BookWidgetTables({
 
     return (
       <div className="book-table-wrap overflow-x-auto pt-1">
-        <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-slate-700">
+        <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-neutral-700">
           {captionLabel}
         </div>
-        <table className="w-full border-collapse border border-slate-300 text-left text-[11px]">
+        <table className="w-full border-collapse border border-neutral-300 text-left text-[11px]">
           <thead>
-            <tr className="bg-slate-100">
-              <th className="border border-slate-300 px-2.5 py-2 font-bold text-slate-900">
+            <tr className="bg-neutral-100">
+              <th className="border border-neutral-300 px-2.5 py-2 font-bold text-neutral-900">
                 Tense &amp; Formula
               </th>
-              <th className="border border-slate-300 px-2.5 py-2 font-bold text-slate-900">
+              <th className="border border-neutral-300 px-2.5 py-2 font-bold text-neutral-900">
                 Core Use &amp; Signal Words
               </th>
-              <th className="border border-slate-300 px-2.5 py-2 font-bold text-slate-900">
+              <th className="border border-neutral-300 px-2.5 py-2 font-bold text-neutral-900">
                 Positive (+) / Negative (−) / Question (?)
               </th>
             </tr>
@@ -469,22 +469,22 @@ export function BookWidgetTables({
             {entries.map((entry, idx) => (
               <tr
                 key={entry.id}
-                className={idx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}
+                className={idx % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}
               >
-                <td className="border border-slate-300 px-2.5 py-2 align-top">
-                  <div className="font-bold text-slate-900">{entry.name}</div>
-                  <div className="mt-1 font-mono text-[10.5px] text-blue-900">
+                <td className="border border-neutral-300 px-2.5 py-2 align-top">
+                  <div className="font-bold text-neutral-900">{entry.name}</div>
+                  <div className="mt-1 font-mono text-[10.5px] text-neutral-900">
                     {entry.formula}
                   </div>
                 </td>
-                <td className="border border-slate-300 px-2.5 py-2 align-top">
-                  <div className="text-slate-800">{entry.useCase}</div>
-                  <div className="mt-1 text-[10px] text-slate-500">
-                    <span className="font-semibold text-slate-700">Signals:</span> 
+                <td className="border border-neutral-300 px-2.5 py-2 align-top">
+                  <div className="text-neutral-800">{entry.useCase}</div>
+                  <div className="mt-1 text-[10px] text-neutral-500">
+                    <span className="font-semibold text-neutral-700">Signals:</span> 
                     {entry.signals.join(" · ")}
                   </div>
                 </td>
-                <td className="border border-slate-300 px-2.5 py-2 align-top space-y-1 text-[10.5px]">
+                <td className="border border-neutral-300 px-2.5 py-2 align-top space-y-1 text-[10.5px]">
                   <div>
                     <span className="font-bold text-emerald-800">+</span> 
                     {entry.affirmative}
@@ -494,7 +494,7 @@ export function BookWidgetTables({
                     {entry.negative}
                   </div>
                   <div>
-                    <span className="font-bold text-blue-800">?</span> 
+                    <span className="font-bold text-neutral-800">?</span> 
                     {entry.question}
                   </div>
                 </td>
@@ -532,21 +532,21 @@ export function BookWidgetTables({
 
     return (
       <div className="book-table-wrap overflow-x-auto pt-1">
-        <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-slate-700">
+        <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-neutral-700">
           {isAdvanced
             ? "Voice Transformer Quick-Reference: 6 Advanced Passive Patterns"
             : "Voice Transformer Quick-Reference: 8 Passive Tenses + Modals"}
         </div>
-        <table className="w-full border-collapse border border-slate-300 text-left text-[11px]">
+        <table className="w-full border-collapse border border-neutral-300 text-left text-[11px]">
           <thead>
-            <tr className="bg-slate-100">
-              <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+            <tr className="bg-neutral-100">
+              <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                 Structure
               </th>
-              <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+              <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                 Active Voice
               </th>
-              <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+              <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                 Passive Voice
               </th>
             </tr>
@@ -555,15 +555,15 @@ export function BookWidgetTables({
             {rows.map(([label, act, pas], idx) => (
               <tr
                 key={label}
-                className={idx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}
+                className={idx % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}
               >
-                <td className="border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-900">
+                <td className="border border-neutral-300 px-2.5 py-1.5 font-semibold text-neutral-900">
                   {label}
                 </td>
-                <td className="border border-slate-300 px-2.5 py-1.5 text-slate-700">
+                <td className="border border-neutral-300 px-2.5 py-1.5 text-neutral-700">
                   {act}
                 </td>
-                <td className="border border-slate-300 px-2.5 py-1.5 font-medium text-slate-900">
+                <td className="border border-neutral-300 px-2.5 py-1.5 font-medium text-neutral-900">
                   {pas}
                 </td>
               </tr>
@@ -587,19 +587,19 @@ export function BookWidgetTables({
 
     return (
       <div className="book-table-wrap overflow-x-auto pt-1">
-        <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-slate-700">
+        <div className="book-table-caption mb-1.5 text-[11px] font-bold tracking-wide uppercase text-neutral-700">
           Error-Spotting Lab — 7-Point S-T-P-M-P-C-W Mini-Cases
         </div>
-        <table className="w-full border-collapse border border-slate-300 text-left text-[11px]">
+        <table className="w-full border-collapse border border-neutral-300 text-left text-[11px]">
           <thead>
-            <tr className="bg-slate-100">
-              <th className="border border-slate-300 px-2 py-1.5 font-bold text-slate-900">
+            <tr className="bg-neutral-100">
+              <th className="border border-neutral-300 px-2 py-1.5 font-bold text-neutral-900">
                 Scan
               </th>
-              <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+              <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                 Spotted Error (*Marked*)
               </th>
-              <th className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900">
+              <th className="border border-neutral-300 px-2.5 py-1.5 font-bold text-neutral-900">
                 Exact Repair
               </th>
             </tr>
@@ -608,15 +608,15 @@ export function BookWidgetTables({
             {cases.map(([code, err, fix], idx) => (
               <tr
                 key={`${code}-${idx}`}
-                className={idx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}
+                className={idx % 2 === 1 ? "bg-neutral-50/70" : "bg-white"}
               >
-                <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-bold text-blue-900">
+                <td className="border border-neutral-300 px-2 py-1.5 text-center font-mono font-bold text-neutral-900">
                   {code}
                 </td>
-                <td className="border border-slate-300 px-2.5 py-1.5 text-slate-700">
+                <td className="border border-neutral-300 px-2.5 py-1.5 text-neutral-700">
                   {err}
                 </td>
-                <td className="border border-slate-300 px-2.5 py-1.5 font-medium text-emerald-900">
+                <td className="border border-neutral-300 px-2.5 py-1.5 font-medium text-emerald-900">
                   {fix}
                 </td>
               </tr>

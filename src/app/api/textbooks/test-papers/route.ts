@@ -1,6 +1,6 @@
 import { NextResponse, connection } from "next/server";
 import { connectDB, isMongoConfigured } from "@/lib/mongodb";
-import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { checkRateLimitAsync, rateLimitResponse } from "@/lib/rate-limit";
 import TestPaper from "@/models/TestPaper";
 
 export async function GET(req: Request) {
@@ -49,7 +49,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const rl = checkRateLimit(req, "save-test-paper", 20, 5 * 60_000);
+  const rl = await checkRateLimitAsync(req, "save-test-paper", 20, 5 * 60_000);
   if (!rl.allowed) return rateLimitResponse(rl);
 
   if (!isMongoConfigured()) {

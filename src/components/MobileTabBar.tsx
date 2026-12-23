@@ -2,11 +2,63 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { BookOpen, Home, PenTool, Search, Timer } from "lucide-react";
+import { useGrammarMeta } from "./GrammarMetaProvider";
+import {
+  LAST_LESSON_KEY,
+  LAST_LESSON_UPDATED_EVENT,
+  USER_STATE_HYDRATED_EVENT,
+} from "@/lib/user-sync";
+import type { LastVisitedLesson } from "@/lib/user-state-types";
+
+const DEFAULT_LEARN_HREF = "/lessons/stage-1/letters-sounds-syllables";
 
 function MobileTabBarInner() {
   const pathname = usePathname();
+  const { allLessons } = useGrammarMeta();
+  const [learnHref, setLearnHref] = useState(DEFAULT_LEARN_HREF);
+
+  useEffect(() => {
+    const computeLearnHref = () => {
+      try {
+        const lastRaw = localStorage.getItem(LAST_LESSON_KEY);
+        if (lastRaw) {
+          const parsed = JSON.parse(lastRaw) as Partial<LastVisitedLesson>;
+          if (parsed?.stage && parsed?.slug) {
+            setLearnHref(`/lessons/${parsed.stage}/${parsed.slug}`);
+            return;
+          }
+        }
+        const doneRaw = localStorage.getItem("grammar-completed");
+        const done: string[] = doneRaw ? JSON.parse(doneRaw) : [];
+        if (Array.isArray(done) && allLessons.length > 0) {
+          const next = allLessons.find(
+            (l) => !done.includes(`${l.stage}/${l.slug}`)
+          );
+          if (next) {
+            setLearnHref(`/lessons/${next.stage}/${next.slug}`);
+            return;
+          }
+        }
+      } catch {
+        // fallback cleanly
+      }
+      setLearnHref(DEFAULT_LEARN_HREF);
+    };
+
+    const id = window.setTimeout(computeLearnHref, 0);
+    window.addEventListener(LAST_LESSON_UPDATED_EVENT, computeLearnHref);
+    window.addEventListener("grammar-progress-updated", computeLearnHref);
+    window.addEventListener(USER_STATE_HYDRATED_EVENT, computeLearnHref);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(LAST_LESSON_UPDATED_EVENT, computeLearnHref);
+      window.removeEventListener("grammar-progress-updated", computeLearnHref);
+      window.removeEventListener(USER_STATE_HYDRATED_EVENT, computeLearnHref);
+    };
+  }, [allLessons]);
+
   if (pathname?.startsWith("/book")) return null;
 
   const isHome = pathname === "/";
@@ -15,7 +67,8 @@ function MobileTabBarInner() {
   const isPractice =
     pathname === "/mock-test" ||
     pathname === "/mistakes" ||
-    pathname === "/cheatsheet";
+    pathname === "/cheatsheet" ||
+    pathname === "/labs";
 
   return (
     <nav
@@ -34,7 +87,7 @@ function MobileTabBarInner() {
         </Link>
 
         <Link
-          href="/lessons/stage-1/letters-sounds-syllables"
+          href={learnHref}
           className={`flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 text-[10px] font-semibold transition ${
             isLessons
               ? "bg-tint-active text-ink"

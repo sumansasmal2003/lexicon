@@ -12,10 +12,13 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Users,
 } from "lucide-react";
 import type { GrammarDbStatus } from "@/lib/grammar-types";
 import type { WritingDbStatus } from "@/lib/writing-types";
 import type { AiProviderStatus } from "@/lib/ai";
+import type { BengaliPdfFontStatus } from "@/lib/test-paper-pdf";
+import type { RateLimitBackendStatus } from "@/lib/rate-limit";
 import { showToast } from "@/components/StudioToast";
 import { LexiconLogoBadge } from "@/components/LexiconLogo";
 
@@ -37,6 +40,8 @@ interface Props {
   initialPapers: AdminSavedPaperItem[];
   deviceUserCount?: number;
   ai: AiProviderStatus;
+  bengaliPdf?: BengaliPdfFontStatus;
+  rateLimit?: RateLimitBackendStatus;
 }
 
 const ADMIN_SECRET_SESSION_KEY = "lexicon-admin-secret";
@@ -50,6 +55,8 @@ export function AdminDashboardHub({
   initialPapers,
   deviceUserCount = 0,
   ai,
+  bengaliPdf,
+  rateLimit,
 }: Props) {
   const [papers, setPapers] = useState(initialPapers);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -122,12 +129,28 @@ export function AdminDashboardHub({
             : "All synced",
     },
     {
+      href: "/admin/textbooks",
+      icon: BookMarked,
+      badge: `${classCount} classes · ${chapterCount} chapters`,
+      title: "Textbook Class & Chapter CRUD",
+      desc: "Create, edit, and organize Class 1–12 covers, chapters, units, and bilingual English + Bengali passages without Compass.",
+      meta: mongoConnected ? "MongoDB Live CRUD" : "Needs MONGODB_URI",
+    },
+    {
       href: "/admin/activities",
       icon: ShieldCheck,
-      badge: `${classCount} classes · ${chapterCount} chapters`,
+      badge: "Gemini Vision OCR",
       title: "Activity Screenshot OCR",
       desc: "Drop multiple textbook activity screenshots; Gemini AI extracts questions & grounded answers into MongoDB units.",
       meta: ai.configured ? "Gemini Vision Ready" : "GEMINI_API_KEY missing",
+    },
+    {
+      href: "/admin/users",
+      icon: Users,
+      badge: `${deviceUserCount} synced devices`,
+      title: "Synced Device Users",
+      desc: "Inspect active Device ID learner profiles, completion progress, streaks, SM-2 due queues, and exam targets.",
+      meta: "deviceusers collection",
     },
     {
       href: "/textbooks/create-paper",
@@ -159,7 +182,7 @@ export function AdminDashboardHub({
         </p>
 
         {/* System Status Strip */}
-        <div className="mt-6 grid gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded-2xl border border-line bg-surface-inset p-4">
             <span className="text-[11px] font-medium text-ink-muted">
               MongoDB Status
@@ -171,6 +194,9 @@ export function AdminDashboardHub({
                 }`}
               />
               {mongoConnected ? "Connected & Live" : "Local Fallback"}
+            </p>
+            <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
+              Rate Limit: {rateLimit?.configured ? "Upstash Redis" : "In-Memory"}
             </p>
           </div>
 
@@ -200,6 +226,31 @@ export function AdminDashboardHub({
             <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
               {deviceUserCount}
             </p>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-surface-inset p-4">
+            <span className="text-[11px] font-medium text-ink-muted">
+              Bengali PDF Font
+            </span>
+            <p className="mt-1 flex items-center gap-2 text-xs font-bold text-ink">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  bengaliPdf?.ready ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+              <span>
+                {bengaliPdf?.ready
+                  ? "Noto Bengali Ready"
+                  : bengaliPdf?.fontFilesPresent
+                    ? "Install fontkit"
+                    : "WinAnsi Fallback"}
+              </span>
+            </p>
+            {!bengaliPdf?.ready && (
+              <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
+                npm i @pdf-lib/fontkit
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl border border-line bg-surface-inset p-4">

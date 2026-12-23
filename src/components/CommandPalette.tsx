@@ -552,9 +552,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
                       const next = theme === "dark" ? "light" : "dark";
-                      toggleTheme();
+                      toggleTheme({
+                        x: rect.left + rect.width / 2,
+                        y: rect.top + rect.height / 2,
+                      });
                       showToast(next === "light" ? "Switched to Light Studio" : "Switched to Obsidian Dark");
                     }}
                     className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-surface-hover"

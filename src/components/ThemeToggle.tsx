@@ -1,9 +1,23 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import type React from "react";
+import { motion } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "./ThemeProvider";
+import { useTheme, type ThemeTransitionOrigin } from "./ThemeProvider";
 import { showToast } from "./StudioToast";
+
+function getClickOrigin(
+  e: React.MouseEvent<HTMLButtonElement>
+): ThemeTransitionOrigin {
+  const rect = e.currentTarget.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
+  }
+  return { x: e.clientX, y: e.clientY };
+}
 
 export function ThemeToggle({
   variant = "icon",
@@ -31,7 +45,11 @@ export function ThemeToggle({
             <button
               key={key}
               type="button"
-              onClick={() => setTheme(key)}
+              data-theme-toggle={active ? "true" : undefined}
+              onClick={(e) => {
+                if (activeTheme === key) return;
+                setTheme(key, getClickOrigin(e));
+              }}
               aria-pressed={active}
               className={`relative flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
                 active ? "text-accent-fg" : "text-ink-muted hover:text-ink"
@@ -58,9 +76,10 @@ export function ThemeToggle({
   return (
     <button
       type="button"
-      onClick={() => {
+      data-theme-toggle="true"
+      onClick={(e) => {
         const next = isDark ? "light" : "dark";
-        toggleTheme();
+        toggleTheme(getClickOrigin(e));
         showToast(
           next === "light"
             ? "Switched to Light Studio"
@@ -73,31 +92,22 @@ export function ThemeToggle({
       title={isDark ? "Switch to Light Mode (T)" : "Switch to Dark Mode (T)"}
       className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-surface text-ink-muted transition hover:border-line-strong hover:bg-surface-hover hover:text-ink sm:h-9 sm:w-9 sm:bg-bg/75 sm:hover:bg-surface"
     >
-      <AnimatePresence mode="wait" initial={false}>
-        {isDark ? (
-          <motion.span
-            key="sun"
-            initial={{ opacity: 0, rotate: -65, scale: 0.7 }}
-            animate={{ opacity: 1, rotate: 0, scale: 1 }}
-            exit={{ opacity: 0, rotate: 65, scale: 0.7 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center justify-center"
-          >
-            <Sun className="h-3.5 w-3.5" />
-          </motion.span>
-        ) : (
-          <motion.span
-            key="moon"
-            initial={{ opacity: 0, rotate: 65, scale: 0.7 }}
-            animate={{ opacity: 1, rotate: 0, scale: 1 }}
-            exit={{ opacity: 0, rotate: -65, scale: 0.7 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center justify-center"
-          >
-            <Moon className="h-3.5 w-3.5" />
-          </motion.span>
-        )}
-      </AnimatePresence>
+      <Sun
+        aria-hidden="true"
+        className={`h-3.5 w-3.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isDark
+            ? "rotate-0 scale-100 opacity-100"
+            : "rotate-90 scale-50 opacity-0"
+        }`}
+      />
+      <Moon
+        aria-hidden="true"
+        className={`absolute h-3.5 w-3.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isDark
+            ? "-rotate-90 scale-50 opacity-0"
+            : "rotate-0 scale-100 opacity-100"
+        }`}
+      />
     </button>
   );
 }

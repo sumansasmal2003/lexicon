@@ -36,13 +36,34 @@ import { VoiceTransformer } from "./VoiceTransformer";
 import { ErrorLab } from "./ErrorLab";
 import { FontScale, useReaderLayout } from "./ReaderLayoutProvider";
 import { SpeakButton } from "./SpeakButton";
+import { PronunciationCheckButton } from "./PronunciationCheckButton";
 import { FocusTimerPill } from "./FocusTimerPill";
 import { ChapterNotesDrawer } from "./ChapterNotesDrawer";
 import { SelectionToolbar } from "./SelectionToolbar";
-import { queueUserStatePatch } from "@/lib/user-sync";
+import {
+  LAST_LESSON_KEY,
+  LAST_LESSON_UPDATED_EVENT,
+  queueUserStatePatch,
+} from "@/lib/user-sync";
+import type { LastVisitedLesson } from "@/lib/user-state-types";
 import { GrammarAiAssistant } from "./GrammarAiAssistant";
 import { showToast } from "./StudioToast";
 import { getChapterNote, recordStudyActivity, STUDY_STATS_UPDATED_EVENT } from "@/lib/study-stats";
+
+function persistLastVisitedLesson(entry: Omit<LastVisitedLesson, "visitedAt">) {
+  if (typeof window === "undefined") return;
+  const full: LastVisitedLesson = {
+    ...entry,
+    visitedAt: new Date().getTime(),
+  };
+  try {
+    localStorage.setItem(LAST_LESSON_KEY, JSON.stringify(full));
+  } catch {
+    // ignore storage errors
+  }
+  queueUserStatePatch({ lastVisitedLesson: full });
+  window.dispatchEvent(new Event(LAST_LESSON_UPDATED_EVENT));
+}
 
 interface Props {
   stageSlug: string;
@@ -117,6 +138,18 @@ export function LessonReader({
       window.removeEventListener(STUDY_STATS_UPDATED_EVENT, syncNote);
     };
   }, [lessonKey]);
+
+  // Persist last visited grammar lesson for smart resume in MobileTabBar & Home
+  useEffect(() => {
+    if (!lesson) return;
+    persistLastVisitedLesson({
+      stage: stageSlug,
+      slug,
+      number: lesson.number,
+      titleEn: lesson.title.en,
+      titleBn: lesson.title.bn,
+    });
+  }, [lesson, stageSlug, slug]);
 
   const toggleCompleted = () => {
     try {
@@ -701,12 +734,25 @@ export function LessonReader({
                             {ex.en}
                           </p>
                           {ex.bn && lang !== "en" && (
-                            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                              {ex.bn}
-                            </p>
+                            <div className="mt-1 flex items-start gap-1.5">
+                              <p className="flex-1 text-xs leading-relaxed text-ink-muted">
+                                {ex.bn}
+                              </p>
+                              <SpeakButton
+                                text={ex.bn}
+                                speechLang="bn"
+                                size="xs"
+                              />
+                            </div>
                           )}
                         </div>
-                        <SpeakButton text={ex.en} size="xs" />
+                        <div className="flex shrink-0 items-center gap-1">
+                          <SpeakButton text={ex.en} size="xs" />
+                          <PronunciationCheckButton
+                            targetText={ex.en}
+                            size="xs"
+                          />
+                        </div>
                       </li>
                     ))}
                   </ul>

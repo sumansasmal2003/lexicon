@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { connectDB, isMongoConfigured } from "./mongodb";
 import DeviceUser from "@/models/DeviceUser";
 import type { MistakeRecord, MockAttemptSummary } from "./mistake-store";
@@ -5,20 +6,29 @@ import type {
   DeviceSyncMode,
   DeviceUserPatch,
   DeviceUserState,
+  ExamTarget,
+  LastVisitedLesson,
   ReaderLayoutState,
   RecentJumpRecord,
+  SpeechAccent,
+  SpeechPrefs,
+  SpeechRate,
   UserFontScale,
   UserLangMode,
   UserThemeMode,
+  WritingEvaluationRecord,
 } from "./user-state-types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RawDoc = Record<string, any>;
 
 const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+const SYNC_PIN_RE = /^\d{4,6}$/;
 const VALID_LANGS = new Set<UserLangMode>(["en", "both", "bn"]);
 const VALID_THEMES = new Set<UserThemeMode>(["dark", "light"]);
 const VALID_FONTS = new Set<UserFontScale>(["sm", "base", "lg"]);
+const VALID_ACCENTS = new Set<SpeechAccent>(["en-IN", "en-GB", "en-US"]);
+const VALID_RATES = new Set<SpeechRate>([0.75, 1, 1.25]);
 const VALID_JUMP_KINDS = new Set<RecentJumpRecord["kind"]>([
   "lesson",
   "section",
@@ -28,6 +38,36 @@ const VALID_JUMP_KINDS = new Set<RecentJumpRecord["kind"]>([
 
 export function isValidDeviceId(raw: string): boolean {
   return DEVICE_ID_RE.test(raw.trim());
+}
+
+export function isValidSyncPin(pin: string): boolean {
+  return SYNC_PIN_RE.test(pin.trim());
+}
+
+export function hashSyncPin(pin: string, customSalt?: string): string {
+  const salt = customSalt ?? crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(pin.trim(), salt, 32).toString("hex");
+  return `v1:${salt}:${derived}`;
+}
+
+export function verifySyncPin(
+  pin: string | undefined | null,
+  storedHash: string | undefined | null
+): boolean {
+  if (!storedHash || !storedHash.trim()) return true;
+  if (!pin || !pin.trim()) return false;
+  const parts = storedHash.split(":");
+  if (parts.length !== 3 || parts[0] !== "v1") return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const actual = crypto.scryptSync(pin.trim(), salt, 32);
+    const expected = Buffer.from(expectedHex, "hex");
+    if (actual.length !== expected.length) return false;
+    return crypto.timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
 }
 
 function cleanStringArray(val: unknown, maxLen: number): string[] {
@@ -87,6 +127,11 @@ function cleanMistakes(val: unknown): Record<string, MistakeRecord> {
     const qId = String(r.questionId ?? k).trim();
     const lessonKey = String(r.lessonKey ?? "").trim();
     if (!qId || !lessonKey) continue;
+    const ef = Number(r.easeFactor);
+    const interval = Number(r.intervalDays);
+    const reps = Number(r.repetitions);
+    const due = Number(r.dueAt);
+    const lastRev = Number(r.lastReviewedAt);
     out[qId] = {
       questionId: qId,
       lessonKey,
@@ -97,6 +142,17 @@ function cleanMistakes(val: unknown): Record<string, MistakeRecord> {
         ? Number(r.lastMissedAt)
         : Date.now(),
       source: r.source === "mock" ? "mock" : "drill",
+      ...(Number.isFinite(ef)
+        ? { easeFactor: Math.max(1.3, Math.min(3.5, +ef.toFixed(2))) }
+        : {}),
+      ...(Number.isFinite(interval)
+        ? { intervalDays: Math.max(0, Math.min(365, Math.floor(interval))) }
+        : {}),
+      ...(Number.isFinite(reps)
+        ? { repetitions: Math.max(0, Math.min(100, Math.floor(reps))) }
+        : {}),
+      ...(Number.isFinite(due) && due > 0 ? { dueAt: due } : {}),
+      ...(Number.isFinite(lastRev) && lastRev > 0 ? { lastReviewedAt: lastRev } : {}),
     };
   }
   return out;
@@ -157,16 +213,92 @@ function cleanRecentJumps(val: unknown): RecentJumpRecord[] {
   return out;
 }
 
-function cleanChapterAiChats(val: unknown): Record<string, unknown[]> {
+function cleanAiChatMap(
+  val: unknown,
+  maxKeys = 60,
+  maxKeyLen = 120
+): Record<string, unknown[]> {
   if (!val || typeof val !== "object" || Array.isArray(val)) return {};
   const out: Record<string, unknown[]> = {};
-  const entries = Object.entries(val as Record<string, unknown>).slice(0, 40);
+  const entries = Object.entries(val as Record<string, unknown>).slice(0, maxKeys);
   for (const [k, v] of entries) {
     const key = k.trim();
-    if (!key || key.length > 80 || !Array.isArray(v) || v.length === 0) continue;
+    if (!key || key.length > maxKeyLen || !Array.isArray(v) || v.length === 0) continue;
     out[key] = v.slice(-24);
   }
   return out;
+}
+
+function cleanWritingEvaluations(val: unknown): WritingEvaluationRecord[] {
+  if (!Array.isArray(val)) return [];
+  const out: WritingEvaluationRecord[] = [];
+  const seen = new Set<string>();
+  for (const raw of val) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as RawDoc;
+    const id = String(r.id ?? "").trim();
+    const slug = String(r.slug ?? "").trim();
+    if (!id || !slug || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id: id.slice(0, 80),
+      slug: slug.slice(0, 100),
+      guideTitle: String(r.guideTitle ?? slug).slice(0, 140),
+      overallScore: Math.max(0, Math.min(100, Math.round(Number(r.overallScore) || 0))),
+      gradeBand: String(r.gradeBand ?? "B").slice(0, 12),
+      cefrEstimate: String(r.cefrEstimate ?? "B1").slice(0, 16),
+      wordCount: Math.max(0, Math.min(20000, Math.floor(Number(r.wordCount) || 0))),
+      summaryEn: String(r.summaryEn ?? "").slice(0, 400),
+      summaryBn: String(r.summaryBn ?? "").slice(0, 400),
+      timestamp: Number.isFinite(Number(r.timestamp)) ? Number(r.timestamp) : Date.now(),
+      modelUsed: String(r.modelUsed ?? "gemini").slice(0, 60),
+    });
+    if (out.length >= 30) break;
+  }
+  return out;
+}
+
+function cleanLastVisitedLesson(val: unknown): LastVisitedLesson | null {
+  if (!val || typeof val !== "object" || Array.isArray(val)) return null;
+  const r = val as RawDoc;
+  const stage = String(r.stage ?? "").trim();
+  const slug = String(r.slug ?? "").trim();
+  if (!stage || !slug || stage.length > 40 || slug.length > 100) return null;
+  return {
+    stage,
+    slug,
+    number: String(r.number ?? "").slice(0, 10),
+    titleEn: String(r.titleEn ?? slug).slice(0, 180),
+    titleBn: String(r.titleBn ?? "").slice(0, 180),
+    visitedAt: Number.isFinite(Number(r.visitedAt)) ? Number(r.visitedAt) : Date.now(),
+  };
+}
+
+function cleanDailyGoal(val: unknown, fallback = 5): number {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(1, Math.min(50, Math.round(n)));
+}
+
+function cleanExamTarget(val: unknown): ExamTarget | null {
+  if (!val || typeof val !== "object" || Array.isArray(val)) return null;
+  const r = val as RawDoc;
+  const name = String(r.name ?? "").trim().slice(0, 80);
+  const date = String(r.date ?? "").trim();
+  if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  return { name, date };
+}
+
+function cleanSpeechPrefs(val: unknown, fallback: SpeechPrefs): SpeechPrefs {
+  if (!val || typeof val !== "object" || Array.isArray(val)) return fallback;
+  const r = val as RawDoc;
+  const rateNum = Number(r.rate) as SpeechRate;
+  return {
+    accent: VALID_ACCENTS.has(r.accent)
+      ? (r.accent as SpeechAccent)
+      : fallback.accent,
+    rate: VALID_RATES.has(rateNum) ? rateNum : fallback.rate,
+  };
 }
 
 function cleanReaderLayout(
@@ -195,12 +327,19 @@ function serializeDeviceUser(doc: RawDoc): DeviceUserState {
   return {
     deviceId: String(doc.deviceId),
     deviceLabel: String(doc.deviceLabel ?? "Unknown Device"),
+    hasSyncPin: Boolean(typeof doc.syncPinHash === "string" && doc.syncPinHash.trim()),
     lang: VALID_LANGS.has(doc.lang) ? (doc.lang as UserLangMode) : "both",
     theme: VALID_THEMES.has(doc.theme) ? (doc.theme as UserThemeMode) : "dark",
     readerLayout: cleanReaderLayout(doc.readerLayout, defaultLayout),
     textbookFont: VALID_FONTS.has(doc.textbookFont)
       ? (doc.textbookFont as UserFontScale)
       : "base",
+    dailyGoal: cleanDailyGoal(doc.dailyGoal, 5),
+    examTarget: cleanExamTarget(doc.examTarget),
+    speechPrefs: cleanSpeechPrefs(doc.speechPrefs, {
+      accent: "en-IN",
+      rate: 1,
+    }),
     grammarCompleted: cleanStringArray(doc.grammarCompleted, 200),
     writingCompleted: cleanStringArray(doc.writingCompleted, 100),
     textbookCompleted: cleanStringArray(doc.textbookCompleted, 500),
@@ -211,7 +350,10 @@ function serializeDeviceUser(doc: RawDoc): DeviceUserState {
     mockHistory: cleanMockHistory(doc.mockHistory),
     recentJumps: cleanRecentJumps(doc.recentJumps),
     writingDrafts: cleanStringRecord(doc.writingDrafts, 50, 25_000),
-    chapterAiChats: cleanChapterAiChats(doc.chapterAiChats),
+    chapterAiChats: cleanAiChatMap(doc.chapterAiChats, 40, 80),
+    grammarAiChats: cleanAiChatMap(doc.grammarAiChats, 60, 120),
+    writingEvaluations: cleanWritingEvaluations(doc.writingEvaluations),
+    lastVisitedLesson: cleanLastVisitedLesson(doc.lastVisitedLesson),
     lastSeenAt: doc.lastSeenAt
       ? new Date(doc.lastSeenAt).toISOString()
       : undefined,
@@ -236,11 +378,13 @@ function unionStrings(a: string[], b: string[], maxLen: number): string[] {
 
 export async function getOrCreateDeviceUser(
   deviceId: string,
-  deviceLabel?: string
+  deviceLabel?: string,
+  suppliedPin?: string
 ): Promise<{
   ok: boolean;
   connected: boolean;
   isNew: boolean;
+  pinRequired?: boolean;
   state?: DeviceUserState;
   error?: string;
 }> {
@@ -259,6 +403,18 @@ export async function getOrCreateDeviceUser(
     const existing = (await DeviceUser.findOne({ deviceId }).lean()) as RawDoc | null;
 
     if (existing) {
+      if (
+        existing.syncPinHash &&
+        !verifySyncPin(suppliedPin, String(existing.syncPinHash))
+      ) {
+        return {
+          ok: false,
+          connected: true,
+          isNew: false,
+          pinRequired: true,
+          error: "This Device ID is protected by a Sync PIN.",
+        };
+      }
       const updates: RawDoc = { lastSeenAt: new Date() };
       if (safeLabel && safeLabel !== existing.deviceLabel) {
         updates.deviceLabel = safeLabel;
@@ -305,10 +461,12 @@ export async function updateDeviceUserState(
   deviceId: string,
   patch: DeviceUserPatch,
   mode: DeviceSyncMode = "replace",
-  deviceLabel?: string
+  deviceLabel?: string,
+  suppliedPin?: string
 ): Promise<{
   ok: boolean;
   connected: boolean;
+  pinRequired?: boolean;
   state?: DeviceUserState;
   error?: string;
 }> {
@@ -322,11 +480,16 @@ export async function updateDeviceUserState(
 
   try {
     await connectDB();
-    const loaded = await getOrCreateDeviceUser(deviceId, deviceLabel);
+    const loaded = await getOrCreateDeviceUser(
+      deviceId,
+      deviceLabel,
+      suppliedPin
+    );
     if (!loaded.ok || !loaded.state) {
       return {
         ok: false,
         connected: loaded.connected,
+        pinRequired: loaded.pinRequired,
         error: loaded.error ?? "Could not initialize device user.",
       };
     }
@@ -352,6 +515,25 @@ export async function updateDeviceUserState(
     }
     if (patch.textbookFont && VALID_FONTS.has(patch.textbookFont)) {
       setPayload.textbookFont = patch.textbookFont;
+    }
+    if (patch.dailyGoal !== undefined) {
+      setPayload.dailyGoal = cleanDailyGoal(patch.dailyGoal, cur.dailyGoal);
+    }
+    if (patch.examTarget !== undefined) {
+      const cleanedTarget = cleanExamTarget(patch.examTarget);
+      if (mode === "merge") {
+        if (cleanedTarget && !cur.examTarget) {
+          setPayload.examTarget = cleanedTarget;
+        }
+      } else {
+        setPayload.examTarget = cleanedTarget;
+      }
+    }
+    if (patch.speechPrefs !== undefined) {
+      setPayload.speechPrefs = cleanSpeechPrefs(
+        patch.speechPrefs,
+        cur.speechPrefs
+      );
     }
 
     if (patch.grammarCompleted !== undefined) {
@@ -414,7 +596,9 @@ export async function updateDeviceUserState(
         const merged = { ...cur.mistakes };
         for (const [qId, rec] of Object.entries(incoming)) {
           const prev = merged[qId];
-          if (!prev || rec.lastMissedAt > prev.lastMissedAt) {
+          const prevTs = Math.max(prev?.lastMissedAt ?? 0, prev?.lastReviewedAt ?? 0);
+          const recTs = Math.max(rec.lastMissedAt, rec.lastReviewedAt ?? 0);
+          if (!prev || recTs > prevTs) {
             merged[qId] = rec;
           }
         }
@@ -482,7 +666,7 @@ export async function updateDeviceUserState(
     }
 
     if (patch.chapterAiChats !== undefined) {
-      const incoming = cleanChapterAiChats(patch.chapterAiChats);
+      const incoming = cleanAiChatMap(patch.chapterAiChats, 40, 80);
       if (mode === "merge") {
         setPayload.chapterAiChats = { ...incoming, ...cur.chapterAiChats };
       } else {
@@ -510,6 +694,65 @@ export async function updateDeviceUserState(
       }
     }
 
+    if (patch.grammarAiChats !== undefined) {
+      const incoming = cleanAiChatMap(patch.grammarAiChats, 60, 120);
+      if (mode === "merge") {
+        setPayload.grammarAiChats = { ...incoming, ...cur.grammarAiChats };
+      } else {
+        setPayload.grammarAiChats = incoming;
+      }
+    }
+
+    if (patch.grammarAiChatEntry) {
+      const lessonKey = String(patch.grammarAiChatEntry.lessonKey ?? "")
+        .trim()
+        .slice(0, 120);
+      const msgs = Array.isArray(patch.grammarAiChatEntry.messages)
+        ? patch.grammarAiChatEntry.messages.slice(-24)
+        : [];
+      if (lessonKey) {
+        const nextChats = {
+          ...(setPayload.grammarAiChats ?? cur.grammarAiChats),
+        };
+        if (msgs.length === 0) {
+          delete nextChats[lessonKey];
+        } else {
+          nextChats[lessonKey] = msgs;
+        }
+        setPayload.grammarAiChats = nextChats;
+      }
+    }
+
+    if (patch.writingEvaluations !== undefined) {
+      const incoming = cleanWritingEvaluations(patch.writingEvaluations);
+      if (mode === "merge") {
+        const byId = new Map<string, WritingEvaluationRecord>();
+        for (const item of [...cur.writingEvaluations, ...incoming]) {
+          byId.set(item.id, item);
+        }
+        setPayload.writingEvaluations = Array.from(byId.values())
+          .sort((a, b) => b.timestamp - a.timestamp)
+          .slice(0, 30);
+      } else {
+        setPayload.writingEvaluations = incoming.slice(0, 30);
+      }
+    }
+
+    if (patch.lastVisitedLesson !== undefined) {
+      const incoming = cleanLastVisitedLesson(patch.lastVisitedLesson);
+      if (mode === "merge") {
+        if (
+          incoming &&
+          (!cur.lastVisitedLesson ||
+            incoming.visitedAt > cur.lastVisitedLesson.visitedAt)
+        ) {
+          setPayload.lastVisitedLesson = incoming;
+        }
+      } else {
+        setPayload.lastVisitedLesson = incoming;
+      }
+    }
+
     const updated = await DeviceUser.findOneAndUpdate(
       { deviceId },
       { $set: setPayload },
@@ -531,9 +774,13 @@ export async function updateDeviceUserState(
   }
 }
 
-export async function resetDeviceUserProgress(deviceId: string): Promise<{
+export async function resetDeviceUserProgress(
+  deviceId: string,
+  suppliedPin?: string
+): Promise<{
   ok: boolean;
   connected: boolean;
+  pinRequired?: boolean;
   state?: DeviceUserState;
   error?: string;
 }> {
@@ -547,6 +794,18 @@ export async function resetDeviceUserProgress(deviceId: string): Promise<{
 
   try {
     await connectDB();
+    const existing = (await DeviceUser.findOne({ deviceId }).lean()) as RawDoc | null;
+    if (
+      existing?.syncPinHash &&
+      !verifySyncPin(suppliedPin, String(existing.syncPinHash))
+    ) {
+      return {
+        ok: false,
+        connected: true,
+        pinRequired: true,
+        error: "Valid Sync PIN required to reset this Device ID.",
+      };
+    }
     const updated = await DeviceUser.findOneAndUpdate(
       { deviceId },
       {
@@ -563,6 +822,9 @@ export async function resetDeviceUserProgress(deviceId: string): Promise<{
           recentJumps: [],
           writingDrafts: {},
           chapterAiChats: {},
+          grammarAiChats: {},
+          writingEvaluations: [],
+          lastVisitedLesson: null,
         },
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
@@ -580,6 +842,79 @@ export async function resetDeviceUserProgress(deviceId: string): Promise<{
       connected: false,
       error:
         err instanceof Error ? err.message : "Failed to reset user progress.",
+    };
+  }
+}
+
+export async function setDeviceSyncPin(
+  deviceId: string,
+  currentPin: string | undefined,
+  newPin: string | null,
+  deviceLabel?: string
+): Promise<{
+  ok: boolean;
+  connected: boolean;
+  hasSyncPin?: boolean;
+  pinRequired?: boolean;
+  error?: string;
+}> {
+  if (!isMongoConfigured()) {
+    return {
+      ok: false,
+      connected: false,
+      error: "MONGODB_URI is not configured.",
+    };
+  }
+
+  if (newPin !== null && !isValidSyncPin(newPin)) {
+    return {
+      ok: false,
+      connected: true,
+      error: "Sync PIN must be 4 to 6 digits (0–9).",
+    };
+  }
+
+  try {
+    await connectDB();
+    const existing = (await DeviceUser.findOne({ deviceId }).lean()) as RawDoc | null;
+
+    if (
+      existing?.syncPinHash &&
+      !verifySyncPin(currentPin, String(existing.syncPinHash))
+    ) {
+      return {
+        ok: false,
+        connected: true,
+        pinRequired: true,
+        error: "Current Sync PIN is incorrect.",
+      };
+    }
+
+    const nextHash = newPin === null ? "" : hashSyncPin(newPin);
+    await DeviceUser.findOneAndUpdate(
+      { deviceId },
+      {
+        $set: {
+          syncPinHash: nextHash,
+          lastSeenAt: new Date(),
+          ...(deviceLabel ? { deviceLabel: deviceLabel.slice(0, 80) } : {}),
+        },
+        $setOnInsert: { deviceId },
+      },
+      { upsert: true, setDefaultsOnInsert: true }
+    );
+
+    return {
+      ok: true,
+      connected: true,
+      hasSyncPin: newPin !== null,
+    };
+  } catch (err) {
+    console.error("[DeviceUser PATCH PIN Error]", err);
+    return {
+      ok: false,
+      connected: false,
+      error: err instanceof Error ? err.message : "Failed to update Sync PIN.",
     };
   }
 }

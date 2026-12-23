@@ -33,5 +33,35 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "maskable",
       },
     ],
+    shortcuts: [
+      {
+        name: "Timed Mock Test",
+        short_name: "Mock Test",
+        description: "Launch a timed CBT grammar mock exam",
+        url: "/mock-test",
+        icons: [{ src: "/pwa-icon/192", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Mistake Notebook",
+        short_name: "Mistakes",
+        description: "Review SM-2 spaced repetition due questions",
+        url: "/mistakes?filter=due",
+        icons: [{ src: "/pwa-icon/192", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Interactive Labs",
+        short_name: "Labs",
+        description: "Practice 108 irregular verbs, tenses, voice & error spotting",
+        url: "/labs",
+        icons: [{ src: "/pwa-icon/192", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Writing Studio",
+        short_name: "Writing",
+        description: "16 formats, blueprints, 96 models & Gemini AI evaluation",
+        url: "/writing",
+        icons: [{ src: "/pwa-icon/192", sizes: "192x192", type: "image/png" }],
+      },
+    ],
   };
 }

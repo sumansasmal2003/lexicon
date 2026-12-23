@@ -12,6 +12,8 @@ import {
   Keyboard,
   Link2,
   Loader2,
+  Lock,
+  QrCode,
   RefreshCw,
   RotateCcw,
   Upload,
@@ -28,6 +30,8 @@ import { USER_STATE_HYDRATED_EVENT } from "@/lib/user-sync";
 import { useUserSync } from "./UserSyncProvider";
 import { showToast } from "./StudioToast";
 import { useLanguage } from "./LanguageProvider";
+import { VoiceControlsBar } from "./SpeakButton";
+import { DeviceQrModal } from "./DeviceQrModal";
 
 export function ProgressBackupPopover() {
   const { lang } = useLanguage();
@@ -35,16 +39,20 @@ export function ProgressBackupPopover() {
     deviceId,
     status: syncStatus,
     connected,
+    hasSyncPin,
     syncNow,
     linkDevice,
     restoreHardwareDevice,
   } = useUserSync();
 
   const [open, setOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkInput, setLinkInput] = useState("");
+  const [linkPinInput, setLinkPinInput] = useState("");
+  const [linkNeedsPin, setLinkNeedsPin] = useState(false);
   const [linking, setLinking] = useState(false);
   const [stats, setStats] = useState<StorageStats>({
     completedLessons: 0,
@@ -132,11 +140,16 @@ export function ProgressBackupPopover() {
     e.preventDefault();
     if (!linkInput.trim() || linking) return;
     setLinking(true);
-    const res = await linkDevice(linkInput.trim());
+    const res = await linkDevice(
+      linkInput.trim(),
+      linkPinInput.trim() || undefined
+    );
     setLinking(false);
     if (res.ok) {
       setStats(getStorageStats());
       setLinkInput("");
+      setLinkPinInput("");
+      setLinkNeedsPin(false);
       setLinkOpen(false);
       showToast(
         lang === "bn"
@@ -144,6 +157,9 @@ export function ProgressBackupPopover() {
           : "Device linked & progress loaded!",
         "success"
       );
+    } else if (res.pinRequired) {
+      setLinkNeedsPin(true);
+      showToast("Sync PIN required for this Device ID", "warn");
     } else {
       showToast(res.error || "Could not link Device ID", "warn");
     }
@@ -313,10 +329,29 @@ export function ProgressBackupPopover() {
             {/* Static Device ID Card */}
             <div className="mb-2.5 rounded-xl border border-line bg-surface-inset p-2.5 text-[11px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-ink-muted">
-                  Static Device ID
+                <span className="inline-flex items-center gap-1 font-semibold text-ink-muted">
+                  <span>Static Device ID</span>
+                  {hasSyncPin && (
+                    <Lock
+                      className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400"
+                      aria-label="PIN protected"
+                    />
+                  )}
                 </span>
                 <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setQrOpen(true);
+                    }}
+                    disabled={!deviceId}
+                    title="Show QR code & Sync PIN"
+                    aria-label="Show QR code and Sync PIN"
+                    className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface text-ink-muted transition hover:border-line-strong hover:text-ink disabled:opacity-45"
+                  >
+                    <QrCode className="h-3 w-3" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleManualSync()}
@@ -374,6 +409,19 @@ export function ProgressBackupPopover() {
                     placeholder="Paste dev_... ID from another device"
                     className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none placeholder:text-ink-muted focus:border-line-strong"
                   />
+                  {linkNeedsPin && (
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={linkPinInput}
+                      onChange={(e) =>
+                        setLinkPinInput(e.target.value.replace(/\D/g, ""))
+                      }
+                      placeholder="4–6 digit Sync PIN"
+                      className="w-full rounded-lg border border-amber-500/45 bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none focus:border-line-strong"
+                    />
+                  )}
                   <div className="flex items-center justify-between gap-1.5">
                     <button
                       type="button"
@@ -402,6 +450,11 @@ export function ProgressBackupPopover() {
                   </div>
                 </form>
               )}
+            </div>
+
+            {/* Global Audio Accent & Speed */}
+            <div className="mb-2.5">
+              <VoiceControlsBar compact />
             </div>
 
             {/* Stats Grid */}
@@ -505,6 +558,8 @@ export function ProgressBackupPopover() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <DeviceQrModal open={qrOpen} onClose={() => setQrOpen(false)} />
     </div>
   );
 }

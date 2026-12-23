@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB, isMongoConfigured } from "@/lib/mongodb";
 import { generateAiJson, isAiConfigured } from "@/lib/ai";
-import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { checkRateLimitAsync, rateLimitResponse } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 const MAX_ASSISTANT_MESSAGE_CHARS = 4000;
@@ -117,7 +117,7 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const rl = checkRateLimit(req, "chapter-assistant", 25, 5 * 60_000);
+  const rl = await checkRateLimitAsync(req, "chapter-assistant", 25, 5 * 60_000);
   if (!rl.allowed) return rateLimitResponse(rl);
 
   if (!isMongoConfigured()) {

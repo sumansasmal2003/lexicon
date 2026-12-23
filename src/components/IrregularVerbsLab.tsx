@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { Eye, EyeOff, Layers, Search } from "lucide-react";
 import { FlashcardModal, FlashcardItem } from "./FlashcardModal";
-import { SpeakButton } from "./SpeakButton";
+import { SpeakButton, VoiceControlsBar } from "./SpeakButton";
+import { PronunciationCheckButton } from "./PronunciationCheckButton";
 import { useLanguage } from "./LanguageProvider";
 
 type PatternKey = "all" | "AAA" | "ABB" | "ABA" | "ABC";
@@ -240,6 +241,9 @@ export function IrregularVerbsLab() {
         </div>
       </div>
 
+      {/* Global Accent (IN/UK/US) & Playback Speed Selector */}
+      <VoiceControlsBar compact />
+
       {/* Controls: Search + Pattern Pills */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
@@ -311,9 +315,14 @@ export function IrregularVerbsLab() {
                     }`}
                   >
                     <td className="px-3.5 py-2 font-semibold text-ink">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span>{row.v1}</span>
                         <SpeakButton text={`${row.v1}, ${row.v2}, ${row.v3}`} size="xs" />
+                        <PronunciationCheckButton
+                          targetText={`${row.v1} ${row.v2} ${row.v3}`}
+                          size="xs"
+                          label={`Speak ${row.v1}, ${row.v2}, ${row.v3}`}
+                        />
                       </div>
                       {row.note && (
                         <span className="mt-0.5 block text-[10px] font-normal text-ink-muted">
@@ -381,6 +390,11 @@ export function IrregularVerbsLab() {
                   </span>
                   <div className="flex items-center gap-1.5">
                     <SpeakButton text={`${row.v1}, ${row.v2}, ${row.v3}`} size="xs" />
+                    <PronunciationCheckButton
+                      targetText={`${row.v1} ${row.v2} ${row.v3}`}
+                      size="xs"
+                      label={`Speak ${row.v1}, ${row.v2}, ${row.v3}`}
+                    />
                     <span className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">
                       {row.pattern}
                     </span>
