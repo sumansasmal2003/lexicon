@@ -1,0 +1,58 @@
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 16mm 14mm;
+
+  @top-left {
+    content: "LEXICON · ENGLISH TEXTBOOK STUDY SHEET";
+    font-size: 7pt;
+    letter-spacing: 0.08em;
+    color: #64748b;
+  }
+
+  @bottom-center {
+    content: "— " counter(page) " —";
+    font-size: 8pt;
+    color: #475569;
+  }
+}
+
+@media print {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+    font-size: 9.8pt;
+    line-height: 1.6;
+  }
+
+  header.sticky,
+  nav,
+  footer,
+  .print-hidden {
+    display: none !important;
+  }
+
+  .chapter-print-card {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+}

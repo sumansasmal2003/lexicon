@@ -1,0 +1,506 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================================
+   FLOATING MONOCHROME STUDIO — DUAL LIGHT & OBSIDIAN DARK
+   Zero Blue · Zero Navy · Strict Neutral Surface Ladders
+   ========================================================= */
+:root {
+  color-scheme: light;
+
+  /* Crisp Pure White Light Surface Ladder (R === G === B) */
+  --bg: #fafafa;
+  --surface-inset: #f2f2f2;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #ececec;
+  --surface-hover: #e5e5e5;
+
+  /* Crisp Architectural 1px Hairlines */
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.16);
+  --line-highlight: rgba(255, 255, 255, 0.92);
+
+  /* High-Contrast Ink Scale */
+  --ink: #0a0a0a;
+  --ink-body: #333333;
+  --ink-muted: #666666;
+
+  /* Monochrome Obsidian Accent on Light */
+  --accent: #0a0a0a;
+  --accent-hover: #242424;
+  --accent-fg: #ffffff;
+  --accent-text: #0a0a0a;
+  --accent-soft: rgba(0, 0, 0, 0.06);
+  --accent-border: rgba(0, 0, 0, 0.16);
+
+  /* Adaptive Interactive Tint Tokens */
+  --tint-hover: rgba(0, 0, 0, 0.045);
+  --tint-active: rgba(0, 0, 0, 0.085);
+  --tint-subtle: rgba(0, 0, 0, 0.025);
+
+  /* Glass, Grid & Utility Tokens */
+  --dock-bg: rgba(255, 255, 255, 0.92);
+  --dock-border: rgba(0, 0, 0, 0.1);
+  --popover-bg: rgba(255, 255, 255, 0.97);
+  --bento-sheen: rgba(255, 255, 255, 0.85);
+  --hero-beam: rgba(0, 0, 0, 0.032);
+  --hero-dot: rgba(0, 0, 0, 0.14);
+  --focus-ring: rgba(10, 10, 10, 0.72);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.16);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.3);
+  --shimmer-base: rgba(0, 0, 0, 0.055);
+  --shimmer-sweep: rgba(255, 255, 255, 0.75);
+  --selection-bg: rgba(10, 10, 10, 0.14);
+  --selection-ink: #0a0a0a;
+
+  /* Study Heatmap & Sparkline Tokens */
+  --heat-0: rgba(0, 0, 0, 0.055);
+  --heat-0-border: rgba(0, 0, 0, 0.07);
+  --heat-1: #cccccc;
+  --heat-1-border: rgba(0, 0, 0, 0.12);
+  --heat-2: #737373;
+  --heat-2-border: rgba(0, 0, 0, 0.22);
+  --heat-3: #0a0a0a;
+  --heat-3-border: #0a0a0a;
+  --heat-3-glow: 0 0 8px rgba(0, 0, 0, 0.14);
+  --heat-ring-offset: #f2f2f2;
+
+  --spark-stroke: #0a0a0a;
+  --spark-fill-start: rgba(10, 10, 10, 0.16);
+  --spark-fill-end: rgba(10, 10, 10, 0);
+  --spark-dot-bg: #ffffff;
+  --spark-dot-active: #0a0a0a;
+  --spark-grid: rgba(0, 0, 0, 0.1);
+  --spark-grid-mid: rgba(0, 0, 0, 0.06);
+
+  /* Crisp Light Elevation Shadows */
+  --shadow-dock:
+    0 1px 0 0 rgba(255, 255, 255, 0.92) inset,
+    0 12px 32px -12px rgba(0, 0, 0, 0.13),
+    0 2px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-card:
+    0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+    0 10px 26px -18px rgba(0, 0, 0, 0.14),
+    0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-popover:
+    0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+    0 24px 56px -14px rgba(0, 0, 0, 0.2),
+    0 4px 12px -4px rgba(0, 0, 0, 0.08);
+  --shadow-accent:
+    0 1px 0 0 rgba(255, 255, 255, 0.18) inset,
+    0 8px 20px -8px rgba(0, 0, 0, 0.35);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Pure Neutral Obsidian Carbon Surface Ladder (R === G === B) */
+  --bg: #070707;
+  --surface-inset: #0d0d0d;
+  --surface: #121212;
+  --surface-elevated: #181818;
+  --surface-subtle: #1f1f1f;
+  --surface-hover: #272727;
+
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --line-highlight: rgba(255, 255, 255, 0.07);
+
+  --ink: #ffffff;
+  --ink-body: #d4d4d4;
+  --ink-muted: #8a8a8a;
+
+  /* High-Contrast Monochrome Platinum Accent on Dark */
+  --accent: #fafafa;
+  --accent-hover: #ffffff;
+  --accent-fg: #070707;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-border: rgba(255, 255, 255, 0.18);
+
+  --tint-hover: rgba(255, 255, 255, 0.055);
+  --tint-active: rgba(255, 255, 255, 0.11);
+  --tint-subtle: rgba(255, 255, 255, 0.02);
+
+  --dock-bg: rgba(13, 13, 13, 0.84);
+  --dock-border: rgba(255, 255, 255, 0.11);
+  --popover-bg: rgba(20, 20, 20, 0.96);
+  --bento-sheen: rgba(255, 255, 255, 0.032);
+  --hero-beam: rgba(255, 255, 255, 0.045);
+  --hero-dot: rgba(255, 255, 255, 0.11);
+  --focus-ring: rgba(255, 255, 255, 0.78);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.13);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+  --shimmer-base: rgba(255, 255, 255, 0.05);
+  --shimmer-sweep: rgba(255, 255, 255, 0.08);
+  --selection-bg: rgba(255, 255, 255, 0.2);
+  --selection-ink: #ffffff;
+
+  --heat-0: rgba(255, 255, 255, 0.045);
+  --heat-0-border: rgba(255, 255, 255, 0.05);
+  --heat-1: #424242;
+  --heat-1-border: rgba(255, 255, 255, 0.1);
+  --heat-2: #8a8a8a;
+  --heat-2-border: rgba(255, 255, 255, 0.25);
+  --heat-3: #fafafa;
+  --heat-3-border: #ffffff;
+  --heat-3-glow: 0 0 10px rgba(255, 255, 255, 0.18);
+  --heat-ring-offset: #0f0f0f;
+
+  --spark-stroke: #fafafa;
+  --spark-fill-start: rgba(255, 255, 255, 0.22);
+  --spark-fill-end: rgba(255, 255, 255, 0);
+  --spark-dot-bg: #181818;
+  --spark-dot-active: #ffffff;
+  --spark-grid: rgba(255, 255, 255, 0.08);
+  --spark-grid-mid: rgba(255, 255, 255, 0.06);
+
+  --shadow-dock:
+    0 1px 0 0 rgba(255, 255, 255, 0.09) inset,
+    0 18px 48px -14px rgba(0, 0, 0, 0.94);
+  --shadow-card:
+    0 1px 0 0 var(--line-highlight) inset,
+    0 14px 36px -20px rgba(0, 0, 0, 0.92);
+  --shadow-popover:
+    0 1px 0 0 rgba(255, 255, 255, 0.1) inset,
+    0 28px 72px -14px rgba(0, 0, 0, 0.96);
+  --shadow-accent:
+    0 1px 0 0 rgba(255, 255, 255, 0.6) inset,
+    0 8px 22px -8px rgba(0, 0, 0, 0.85);
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface-inset: var(--surface-inset);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-body: var(--ink-body);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+
+  --color-tint-hover: var(--tint-hover);
+  --color-tint-active: var(--tint-active);
+  --color-tint-subtle: var(--tint-subtle);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg text-ink antialiased;
+    background-image: radial-gradient(
+      ellipse 68% 360px at 50% -130px,
+      var(--hero-beam),
+      transparent 72%
+    );
+    background-repeat: no-repeat;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--selection-ink);
+  }
+
+  :where(a, button, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Floating Studio Elevation & Surface Primitives */
+@layer components {
+  .studio-dock {
+    background-color: var(--dock-bg);
+    border: 1px solid var(--dock-border);
+    box-shadow: var(--shadow-dock);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+  }
+
+  .studio-card {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+  }
+
+  .studio-bento {
+    background: linear-gradient(
+      180deg,
+      var(--bento-sheen) 0%,
+      transparent 42%
+    ),
+    var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+  }
+
+  .studio-card-interactive,
+  .studio-bento-interactive {
+    background: linear-gradient(
+      180deg,
+      var(--bento-sheen) 0%,
+      transparent 40%
+    ),
+    var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      transform 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .studio-card-interactive:hover,
+  .studio-bento-interactive:hover {
+    background-color: var(--surface-elevated);
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
+
+  .studio-popover {
+    background-color: var(--popover-bg);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-popover);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .studio-btn-primary {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+    box-shadow: var(--shadow-accent);
+  }
+
+  .studio-btn-primary:hover {
+    background-color: var(--accent-hover);
+  }
+
+  .studio-btn-secondary {
+    background-color: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+  }
+
+  .studio-btn-secondary:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--accent-border);
+  }
+
+  /* Architectural monochrome dot matrix backdrop */
+  .studio-hero-grid {
+    background-image: radial-gradient(
+      var(--hero-dot) 1px,
+      transparent 1px
+    );
+    background-size: 26px 26px;
+    mask-image: radial-gradient(
+      ellipse 72% 68% at 50% 18%,
+      #000 18%,
+      transparent 76%
+    );
+    -webkit-mask-image: radial-gradient(
+      ellipse 72% 68% at 50% 18%,
+      #000 18%,
+      transparent 76%
+    );
+  }
+}
+
+/* Skip-to-content accessibility link */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 14px;
+}
+
+/* Print-safe token reset so PDFs print crisp black text on white A4 sheets */
+@media print {
+  :root,
+  .dark {
+    --bg: #ffffff;
+    --surface-inset: #f8f8f8;
+    --surface: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-subtle: #f3f3f3;
+    --surface-hover: #e5e5e5;
+    --line: #e5e5e5;
+    --line-strong: #d4d4d4;
+    --ink: #111111;
+    --ink-body: #262626;
+    --ink-muted: #525252;
+    --accent: #111111;
+    --accent-hover: #000000;
+    --accent-fg: #ffffff;
+    --accent-text: #111111;
+    --accent-soft: #f4f4f5;
+    --accent-border: #d4d4d8;
+    --shadow-dock: none;
+    --shadow-card: none;
+    --shadow-popover: none;
+    --shadow-accent: none;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+    color-scheme: light !important;
+  }
+}
+
+/* Respect user reduced-motion accessibility setting */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Minimal monochrome scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Utility to hide horizontal scrollbars on mobile pill bars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth spotlight highlight when jumping directly to a #section-id via ⌘K */
+@keyframes lexiconTargetPulse {
+  0%,
+  70% {
+    background-color: var(--accent-soft);
+    box-shadow: 0 0 0 2px var(--accent-border);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+article section:target,
+.lexicon-jump-highlight {
+  border-radius: 1rem;
+  animation: lexiconTargetPulse 1.8s ease-out;
+}
+
+/* 3D Flashcard Flip Deck Utilities */
+.flashcard-stage {
+  perspective: 1200px;
+}
+.flashcard-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flashcard-back {
+  transform: rotateY(180deg);
+}
+
+/* Monochrome directional loading shimmer */
+@keyframes studioShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.studio-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--shimmer-base);
+}
+
+.studio-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--shimmer-sweep) 50%,
+    transparent 100%
+  );
+  animation: studioShimmer 1.6s ease-in-out infinite;
+}
+
+/* Ensure print hides all studio floating overlays and flattens bento gradients */
+@media print {
+  .print-hidden {
+    display: none !important;
+  }
+  .studio-bento,
+  .studio-bento-interactive,
+  .studio-card,
+  .studio-card-interactive {
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+}

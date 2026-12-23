@@ -1,0 +1,64 @@
+@page {
+  size: A4 portrait;
+  margin: 14mm 15mm 16mm 15mm;
+
+  @bottom-center {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 8pt;
+    color: #475569;
+  }
+}
+
+@media print {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+    font-size: 10pt;
+    line-height: 1.55;
+  }
+
+  header.sticky,
+  nav,
+  footer,
+  .print-hidden {
+    display: none !important;
+  }
+
+  .exam-paper-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .exam-group-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .exam-passage-box {
+    background: #f8fafc !important;
+    border-color: #94a3b8 !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+}

@@ -1,0 +1,241 @@
+/* =========================================================
+   BOOK TYPOGRAPHY & CSS PAGED MEDIA (A4 VECTOR PDF)
+   ========================================================= */
+
+.book-root {
+  --book-ink: #111827;
+  --book-muted: #4b5563;
+  --book-border: #d1d5db;
+  --book-accent: #1e3a8a;
+  --book-accent-soft: #eff6ff;
+  --book-paper: #ffffff;
+  font-family: var(--font-jakarta), var(--font-bengali), system-ui, sans-serif;
+  color: var(--book-ink);
+  background: #e5e7eb;
+  color-scheme: light;
+  min-height: 100vh;
+}
+
+.book-serif {
+  font-family: var(--font-serif), var(--font-bengali), Georgia, serif;
+}
+
+/* Screen preview sheet appearance */
+@media screen {
+  .book-sheet {
+    max-width: 210mm;
+    margin: 24px auto;
+    background: var(--book-paper);
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .book-cover-page {
+    min-height: 270mm;
+  }
+
+  .book-stage-divider {
+    min-height: 240mm;
+  }
+}
+
+/* =========================================================
+   UNIFORM HORIZONTAL MARGINS ACROSS ALL @page RULES
+   Crucial for Chromium Blink: changing horizontal margins
+   between @page cover-page and @page causes Blink to keep
+   the 210mm layout width and clip every following page!
+   ========================================================= */
+@page {
+  size: A4 portrait;
+  margin: 19mm 15mm 19mm 15mm;
+
+  @top-left {
+    content: "LEXICON · ENGLISH GRAMMAR COMPENDIUM";
+    font-size: 7.5pt;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+    border-bottom: 0.5pt solid #e5e7eb;
+    padding-bottom: 4pt;
+    margin-bottom: 6pt;
+  }
+
+  @top-right {
+    content: "VECTOR PRINT EDITION";
+    font-size: 7.5pt;
+    letter-spacing: 0.06em;
+    color: #6b7280;
+    border-bottom: 0.5pt solid #e5e7eb;
+    padding-bottom: 4pt;
+    margin-bottom: 6pt;
+  }
+
+  @bottom-center {
+    content: "— " counter(page) " —";
+    font-size: 8.5pt;
+    color: #4b5563;
+    padding-top: 6pt;
+  }
+}
+
+/* Framed editorial cover — SAME 15mm horizontal margins as body pages! */
+@page cover-page {
+  size: A4 portrait;
+  margin: 14mm 15mm 14mm 15mm;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+
+/* Clean stage divider pages without running headers */
+@page divider-page {
+  size: A4 portrait;
+  margin: 19mm 15mm 19mm 15mm;
+  @top-left { content: none; }
+  @top-right { content: none; }
+}
+
+@media print {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    color-scheme: light !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    font-size: 9.6pt;
+    line-height: 1.55;
+  }
+
+  .book-root {
+    background: #ffffff !important;
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 0 !important;
+  }
+
+  .book-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Framed full-height cover fitting 100% inside cover-page margins (180mm x 268mm) */
+  .book-cover-page {
+    page: cover-page;
+    width: 100% !important;
+    height: 268mm !important;
+    min-height: 268mm !important;
+    border-radius: 6px;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .book-frontmatter,
+  .book-toc-page,
+  .book-chapter,
+  .book-answer-key {
+    break-before: page;
+    page-break-before: always;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .book-stage-divider {
+    page: divider-page;
+    break-before: page;
+    break-after: page;
+    page-break-before: always;
+    page-break-after: always;
+    width: 100% !important;
+    min-height: 250mm;
+  }
+
+  /* Prevent orphan section headings & table captions */
+  .book-section-heading,
+  .book-table-caption,
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Prevent ugly mid-element splits */
+  .book-avoid-break,
+  .book-formula-box,
+  .book-comparison-card,
+  .book-note-box,
+  .book-drill-item,
+  .book-example-item,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Never clip tables horizontally in print; wrap long strings cleanly */
+  .book-table-wrap {
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .book-sheet table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto;
+    border-collapse: collapse;
+  }
+
+  .book-sheet th,
+  .book-sheet td {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+  }
+
+  .book-formula-box {
+    white-space: normal !important;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  .book-sheet p,
+  .book-sheet li,
+  .book-sheet div {
+    overflow-wrap: break-word;
+  }
+
+  /* Repeat table headers automatically when a long table spans pages */
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  /* Hide site navbar & print toolbar */
+  header,
+  nav,
+  footer,
+  .print-hidden {
+    display: none !important;
+  }
+}
