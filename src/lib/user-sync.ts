@@ -23,6 +23,7 @@ import type {
   WritingEvaluationRecord,
 } from "./user-state-types";
 import type { MistakeRecord, MockAttemptSummary } from "./mistake-store";
+import type { SavedVocabEntry } from "./dictionary-types";
 
 export const USER_STATE_HYDRATED_EVENT = "lexicon-user-state-hydrated";
 export const USER_SYNC_STATUS_EVENT = "lexicon-user-sync-status";
@@ -38,6 +39,8 @@ export const DAILY_GOAL_KEY = "lexicon-daily-goal-v1";
 export const EXAM_TARGET_KEY = "lexicon-exam-target-v1";
 export const SPEECH_PREFS_KEY = "lexicon-speech-prefs-v1";
 export const SPEECH_PREFS_UPDATED_EVENT = "lexicon-speech-prefs-updated";
+export const SAVED_VOCAB_KEY = "lexicon-saved-vocab-v1";
+export const SAVED_VOCAB_UPDATED_EVENT = "lexicon-saved-vocab-updated";
 export const DEVICE_PIN_LS_KEY = "lexicon-device-pin-v1";
 
 export interface UserSyncSnapshot {
@@ -223,6 +226,10 @@ export function collectLocalUserState(): DeviceUserPatch {
     localStorage.getItem(LAST_LESSON_KEY),
     null
   );
+  const savedVocab = safeParseJson<SavedVocabEntry[]>(
+    localStorage.getItem(SAVED_VOCAB_KEY),
+    []
+  );
 
   const writingDrafts: Record<string, string> = {};
   const chapterAiChats: Record<string, unknown[]> = {};
@@ -285,6 +292,7 @@ export function collectLocalUserState(): DeviceUserPatch {
       lastVisitedLesson && typeof lastVisitedLesson === "object"
         ? lastVisitedLesson
         : null,
+    savedVocab: Array.isArray(savedVocab) ? savedVocab : [],
   };
 }
 
@@ -303,6 +311,7 @@ function hasAnyLocalProgress(p: DeviceUserPatch): boolean {
       (p.chapterAiChats && Object.keys(p.chapterAiChats).length > 0) ||
       (p.grammarAiChats && Object.keys(p.grammarAiChats).length > 0) ||
       (p.writingEvaluations && p.writingEvaluations.length > 0) ||
+      (p.savedVocab && p.savedVocab.length > 0) ||
       Boolean(p.lastVisitedLesson)
   );
 }
@@ -368,6 +377,10 @@ export function applyServerStateToLocal(
       WRITING_EVALS_KEY,
       JSON.stringify(state.writingEvaluations ?? [])
     );
+    localStorage.setItem(
+      SAVED_VOCAB_KEY,
+      JSON.stringify(state.savedVocab ?? [])
+    );
     if (state.lastVisitedLesson) {
       localStorage.setItem(
         LAST_LESSON_KEY,
@@ -423,6 +436,7 @@ export function applyServerStateToLocal(
   window.dispatchEvent(new Event(LAST_LESSON_UPDATED_EVENT));
   window.dispatchEvent(new Event(WRITING_EVALS_UPDATED_EVENT));
   window.dispatchEvent(new Event(SPEECH_PREFS_UPDATED_EVENT));
+  window.dispatchEvent(new Event(SAVED_VOCAB_UPDATED_EVENT));
   window.dispatchEvent(new Event(USER_STATE_HYDRATED_EVENT));
 }
 

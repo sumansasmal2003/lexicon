@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LabsPlayground } from "@/components/LabsPlayground";
 
 export const metadata: Metadata = {
-  title: "Interactive Grammar Labs Playground",
+  title: "Interactive Grammar, Translation & Dictation Labs",
   description:
-    "Practice all four Lexicon interactive grammar labs in one place: 108 Irregular Verbs with 3D Flashcards, 12-Tense Matrix, Voice Transformer, and Error-Spotting Workbench.",
+    "Practice all six Lexicon interactive labs in one studio: 108 Irregular Verbs, 12-Tense Matrix, Voice Transformer, Error-Spotting Workbench, Bengali-to-English Translation Lab, and Listening & Dictation.",
 };
 
 export default function LabsPage() {

@@ -11,6 +11,7 @@ import type {
   WritingEvaluationRecord,
 } from "@/lib/user-state-types";
 import type { MistakeRecord, MockAttemptSummary } from "@/lib/mistake-store";
+import type { SavedVocabEntry } from "@/lib/dictionary-types";
 
 export interface IDeviceUser extends Document {
   deviceId: string;
@@ -38,6 +39,7 @@ export interface IDeviceUser extends Document {
   grammarAiChats: Record<string, unknown[]>;
   writingEvaluations: WritingEvaluationRecord[];
   lastVisitedLesson: LastVisitedLesson | null;
+  savedVocab: SavedVocabEntry[];
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -92,6 +94,7 @@ const DeviceUserSchema = new Schema<IDeviceUser>(
     grammarAiChats: { type: Schema.Types.Mixed, default: () => ({}) },
     writingEvaluations: { type: Schema.Types.Mixed, default: () => [] },
     lastVisitedLesson: { type: Schema.Types.Mixed, default: null },
+    savedVocab: { type: Schema.Types.Mixed, default: () => [] },
   },
   { timestamps: true }
 );

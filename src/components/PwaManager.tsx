@@ -11,19 +11,36 @@ export function PwaManager() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Register Offline PWA Service Worker
     if ("serviceWorker" in navigator) {
-      const register = () => {
+      if (process.env.NODE_ENV !== "production") {
+        // Never cache dev chunks — auto-clean any previously registered dev SW
         navigator.serviceWorker
-          .register("/sw.js", { scope: "/" })
-          .catch(() => {
-            // Silently skip on insecure origins or restricted browsers
-          });
-      };
-      if (document.readyState === "complete") {
-        register();
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ("caches" in window) {
+          caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((k) => k.startsWith("lexicon-offline-"))
+                  .map((k) => caches.delete(k))
+              )
+            )
+            .catch(() => {});
+        }
       } else {
-        window.addEventListener("load", register, { once: true });
+        const register = () => {
+          navigator.serviceWorker
+            .register("/sw.js", { scope: "/" })
+            .catch(() => {});
+        };
+        if (document.readyState === "complete") {
+          register();
+        } else {
+          window.addEventListener("load", register, { once: true });
+        }
       }
     }
 

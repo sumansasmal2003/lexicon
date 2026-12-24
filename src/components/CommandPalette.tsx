@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  BookA,
   BookOpen,
   Clock,
   Hash,
@@ -589,6 +590,26 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     type="button"
                     onClick={() => {
                       onClose();
+                      router.push("/dictionary");
+                    }}
+                    className="rounded-lg border border-line bg-surface-inset px-2.5 py-1 text-xs font-medium text-ink-body transition hover:border-line-strong hover:text-ink"
+                  >
+                    English Dictionary
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      router.push("/checker");
+                    }}
+                    className="rounded-lg border border-line bg-surface-inset px-2.5 py-1 text-xs font-medium text-ink-body transition hover:border-line-strong hover:text-ink"
+                  >
+                    AI Sentence Checker
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
                       router.push("/cheatsheet");
                     }}
                     className="rounded-lg border border-line bg-surface-inset px-2.5 py-1 text-xs font-medium text-ink-body transition hover:border-line-strong hover:text-ink"
@@ -712,15 +733,34 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   ? "Try switching back to the All tab or searching another grammar keyword."
                   : "Try a topic, formula, phrasal verb, Bengali term, or chapter number (01–60)."}
               </p>
-              {tab !== "all" && (
-                <button
-                  type="button"
-                  onClick={() => setTab("all")}
-                  className="studio-btn-primary mt-3 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
-                >
-                  Search in All ({counts.all})
-                </button>
-              )}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                {tab !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setTab("all")}
+                    className="studio-btn-secondary rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                  >
+                    Search in All ({counts.all})
+                  </button>
+                )}
+                {query.trim().length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = query.trim();
+                      onClose();
+                      setQuery("");
+                      router.push(`/dictionary?q=${encodeURIComponent(target)}`);
+                    }}
+                    className="studio-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition"
+                  >
+                    <BookA className="h-3.5 w-3.5" />
+                    <span>
+                      Look up &ldquo;{query.trim()}&rdquo; in Dictionary
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <ul
@@ -873,6 +913,28 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   </li>
                 );
               })}
+              {query.trim().length >= 2 && (
+                <li className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = query.trim();
+                      onClose();
+                      setQuery("");
+                      router.push(`/dictionary?q=${encodeURIComponent(target)}`);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface-inset px-3 py-2.5 text-left text-xs transition hover:border-line-strong hover:bg-tint-hover"
+                  >
+                    <span className="flex items-center gap-2.5 font-semibold text-ink">
+                      <BookA className="h-4 w-4 text-ink-muted" />
+                      <span>
+                        Look up &ldquo;{query.trim()}&rdquo; in Dictionary
+                      </span>
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-ink-muted" />
+                  </button>
+                </li>
+              )}
             </ul>
           )}
         </div>

@@ -72,8 +72,16 @@ function FooterInner() {
       accentDot: true,
     },
     {
+      href: "/dictionary",
+      label: lang === "bn" ? "ইংরেজি অভিধান" : "English Dictionary",
+    },
+    {
+      href: "/checker",
+      label: lang === "bn" ? "AI বাক্য চেকার" : "AI Sentence Checker",
+    },
+    {
       href: "/labs",
-      label: lang === "bn" ? "গ্রামার ল্যাব (৪)" : "Interactive Labs",
+      label: lang === "bn" ? "প্র্যাকটিস ল্যাব (৬)" : "Interactive Labs (6)",
     },
     {
       href: "/cheatsheet",

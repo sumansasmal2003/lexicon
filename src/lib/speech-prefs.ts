@@ -75,6 +75,7 @@ export function speakTextWithPrefs(
   text: string,
   options?: {
     lang?: "en" | "bn";
+    rateOverride?: number;
     onEnd?: () => void;
   }
 ) {
@@ -88,7 +89,11 @@ export function speakTextWithPrefs(
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(clean);
   utter.lang = targetLang;
-  utter.rate = prefs.rate;
+  utter.rate =
+    typeof options?.rateOverride === "number" &&
+    Number.isFinite(options.rateOverride)
+      ? Math.max(0.5, Math.min(2, options.rateOverride))
+      : prefs.rate;
 
   const voices = window.speechSynthesis.getVoices();
   let preferred: SpeechSynthesisVoice | null = null;

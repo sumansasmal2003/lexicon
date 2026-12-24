@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { connectDB, isMongoConfigured } from "./mongodb";
 import DeviceUser from "@/models/DeviceUser";
 import type { MistakeRecord, MockAttemptSummary } from "./mistake-store";
+import type { DictionaryCefr, SavedVocabEntry } from "./dictionary-types";
 import type {
   DeviceSyncMode,
   DeviceUserPatch,
@@ -29,6 +30,7 @@ const VALID_THEMES = new Set<UserThemeMode>(["dark", "light"]);
 const VALID_FONTS = new Set<UserFontScale>(["sm", "base", "lg"]);
 const VALID_ACCENTS = new Set<SpeechAccent>(["en-IN", "en-GB", "en-US"]);
 const VALID_RATES = new Set<SpeechRate>([0.75, 1, 1.25]);
+const VALID_VOCAB_CEFR = new Set<DictionaryCefr>(["A1", "A2", "B1", "B2", "C1", "C2"]);
 const VALID_JUMP_KINDS = new Set<RecentJumpRecord["kind"]>([
   "lesson",
   "section",
@@ -258,6 +260,43 @@ function cleanWritingEvaluations(val: unknown): WritingEvaluationRecord[] {
   return out;
 }
 
+function cleanSavedVocab(val: unknown): SavedVocabEntry[] {
+  if (!Array.isArray(val)) return [];
+  const out: SavedVocabEntry[] = [];
+  const seen = new Set<string>();
+  for (const raw of val) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as RawDoc;
+    const word = String(r.word ?? "").trim().slice(0, 80);
+    if (!word) continue;
+    const key = word.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ef = Number(r.easeFactor);
+    const interval = Number(r.intervalDays);
+    const reps = Number(r.repetitions);
+    const due = Number(r.dueAt);
+    const lastRev = Number(r.lastReviewedAt);
+    out.push({
+      word,
+      phonetic: String(r.phonetic ?? "").slice(0, 80),
+      partOfSpeech: String(r.partOfSpeech ?? "word").slice(0, 40),
+      meaningEn: String(r.meaningEn ?? "").slice(0, 400),
+      meaningBn: String(r.meaningBn ?? "").slice(0, 400),
+      ...(r.exampleEn ? { exampleEn: String(r.exampleEn).slice(0, 300) } : {}),
+      ...(VALID_VOCAB_CEFR.has(r.cefr) ? { cefr: r.cefr as DictionaryCefr } : {}),
+      savedAt: Number.isFinite(Number(r.savedAt)) ? Number(r.savedAt) : Date.now(),
+      ...(Number.isFinite(ef) ? { easeFactor: Math.max(1.3, Math.min(3.5, +ef.toFixed(2))) } : {}),
+      ...(Number.isFinite(interval) ? { intervalDays: Math.max(0, Math.min(365, Math.floor(interval))) } : {}),
+      ...(Number.isFinite(reps) ? { repetitions: Math.max(0, Math.min(100, Math.floor(reps))) } : {}),
+      ...(Number.isFinite(due) && due > 0 ? { dueAt: due } : {}),
+      ...(Number.isFinite(lastRev) && lastRev > 0 ? { lastReviewedAt: lastRev } : {}),
+    });
+    if (out.length >= 500) break;
+  }
+  return out;
+}
+
 function cleanLastVisitedLesson(val: unknown): LastVisitedLesson | null {
   if (!val || typeof val !== "object" || Array.isArray(val)) return null;
   const r = val as RawDoc;
@@ -354,6 +393,7 @@ function serializeDeviceUser(doc: RawDoc): DeviceUserState {
     grammarAiChats: cleanAiChatMap(doc.grammarAiChats, 60, 120),
     writingEvaluations: cleanWritingEvaluations(doc.writingEvaluations),
     lastVisitedLesson: cleanLastVisitedLesson(doc.lastVisitedLesson),
+    savedVocab: cleanSavedVocab(doc.savedVocab),
     lastSeenAt: doc.lastSeenAt
       ? new Date(doc.lastSeenAt).toISOString()
       : undefined,
@@ -753,6 +793,30 @@ export async function updateDeviceUserState(
       }
     }
 
+    if (patch.savedVocab !== undefined) {
+      const incoming = cleanSavedVocab(patch.savedVocab);
+      if (mode === "merge") {
+        const byWord = new Map<string, SavedVocabEntry>();
+        for (const v of cur.savedVocab) {
+          byWord.set(v.word.toLowerCase(), v);
+        }
+        for (const v of incoming) {
+          const k = v.word.toLowerCase();
+          const prev = byWord.get(k);
+          const prevTs = Math.max(prev?.savedAt ?? 0, prev?.lastReviewedAt ?? 0);
+          const nextTs = Math.max(v.savedAt, v.lastReviewedAt ?? 0);
+          if (!prev || nextTs > prevTs) {
+            byWord.set(k, v);
+          }
+        }
+        setPayload.savedVocab = Array.from(byWord.values())
+          .sort((a, b) => b.savedAt - a.savedAt)
+          .slice(0, 500);
+      } else {
+        setPayload.savedVocab = incoming;
+      }
+    }
+
     const updated = await DeviceUser.findOneAndUpdate(
       { deviceId },
       { $set: setPayload },
@@ -825,6 +889,7 @@ export async function resetDeviceUserProgress(
           grammarAiChats: {},
           writingEvaluations: [],
           lastVisitedLesson: null,
+          savedVocab: [],
         },
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }

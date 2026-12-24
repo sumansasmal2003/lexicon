@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BookA,
   BookmarkCheck,
   BookMarked,
   Check,
@@ -19,6 +20,7 @@ import {
   PenTool,
   QrCode,
   RefreshCw,
+  ScanSearch,
   Search,
   ShieldCheck,
   Sparkles,
@@ -345,6 +347,44 @@ function MobileNavDrawerInner({ open, onClose }: Props) {
                   </form>
                 )}
               </div>
+
+              <Link
+                href="/checker"
+                onClick={onClose}
+                aria-current={pathname === "/checker" ? "page" : undefined}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  pathname === "/checker"
+                    ? "border-accent-border bg-accent-soft text-accent-text"
+                    : "border-line bg-surface-inset text-ink hover:border-accent-border hover:bg-accent-soft/40"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ScanSearch className="h-3.5 w-3.5 text-accent-text" />
+                  {lang === "bn"
+                    ? "AI বাক্য ও গ্রামার চেকার"
+                    : "AI Sentence Checker"}
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted">AI</span>
+              </Link>
+
+              <Link
+                href="/dictionary"
+                onClick={onClose}
+                aria-current={pathname === "/dictionary" ? "page" : undefined}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  pathname === "/dictionary"
+                    ? "border-accent-border bg-accent-soft text-accent-text"
+                    : "border-line bg-surface-inset text-ink hover:border-accent-border hover:bg-accent-soft/40"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <BookA className="h-3.5 w-3.5 text-accent-text" />
+                  {lang === "bn"
+                    ? "ইংরেজি অভিধান"
+                    : "English Dictionary & Vocab"}
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted">API</span>
+              </Link>
 
               <Link
                 href="/textbooks"

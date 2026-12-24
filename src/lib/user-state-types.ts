@@ -1,4 +1,5 @@
 import type { MistakeRecord, MockAttemptSummary } from "./mistake-store";
+import type { SavedVocabEntry } from "./dictionary-types";
 
 export type UserLangMode = "en" | "both" | "bn";
 export type UserThemeMode = "dark" | "light";
@@ -79,6 +80,7 @@ export interface DeviceUserState {
   grammarAiChats: Record<string, unknown[]>;
   writingEvaluations: WritingEvaluationRecord[];
   lastVisitedLesson: LastVisitedLesson | null;
+  savedVocab: SavedVocabEntry[];
   lastSeenAt?: string;
   updatedAt?: string;
 }
@@ -105,6 +107,7 @@ export interface DeviceUserPatch {
   grammarAiChats?: Record<string, unknown[]>;
   writingEvaluations?: WritingEvaluationRecord[];
   lastVisitedLesson?: LastVisitedLesson | null;
+  savedVocab?: SavedVocabEntry[];
   /** Granular single-entry updates so editing one draft/chat doesn't resend all entries */
   writingDraftEntry?: { slug: string; text: string };
   chapterAiChatEntry?: { chapterId: string; messages: unknown[] };

@@ -7,6 +7,8 @@ import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   Clock,
+  Headphones,
+  Languages,
   Layers,
   ShieldAlert,
   Shuffle,
@@ -16,9 +18,17 @@ import { IrregularVerbsLab } from "./IrregularVerbsLab";
 import { TenseMatrix } from "./TenseMatrix";
 import { VoiceTransformer } from "./VoiceTransformer";
 import { ErrorLab } from "./ErrorLab";
+import { TranslationLab } from "./TranslationLab";
+import { DictationLab } from "./DictationLab";
 import { useLanguage } from "./LanguageProvider";
 
-type LabKey = "verbs" | "tenses" | "voice" | "errors";
+type LabKey =
+  | "verbs"
+  | "tenses"
+  | "voice"
+  | "errors"
+  | "translation"
+  | "dictation";
 
 const LAB_TABS: {
   key: LabKey;
@@ -34,10 +44,10 @@ const LAB_TABS: {
   {
     key: "verbs",
     badge: "Ch. 14",
-    en: "Irregular Verbs Lab",
-    bn: "Irregular Verbs ল্যাব",
-    descEn: "108 verbs grouped by AAA–ABC memory patterns with audio & 3D flashcards.",
-    descBn: "১০৮টি অনিয়মিত ক্রিয়া, উচ্চারণ অডিও এবং ৩D ফ্ল্যাশকার্ড অনুশীলন।",
+    en: "Irregular Verbs",
+    bn: "Irregular Verbs",
+    descEn: "108 verbs grouped by AAA–ABC memory patterns with audio, speaking check & 3D flashcards.",
+    descBn: "১০৮টি অনিয়মিত ক্রিয়া, উচ্চারণ যাচাই এবং ৩D ফ্ল্যাশকার্ড অনুশীলন।",
     chapterHref: "/lessons/stage-2/verb-forms-and-conjugation",
     chapterLabel: "Open Chapter 14",
     Icon: Layers,
@@ -46,8 +56,8 @@ const LAB_TABS: {
     key: "tenses",
     badge: "Ch. 19–21",
     en: "12-Tense Matrix",
-    bn: "১২-Tense টাইমলাইন ছক",
-    descEn: "Interactive timeline diagram showing all 12 tenses, formulas & signals.",
+    bn: "১২-Tense ছক",
+    descEn: "Interactive timeline diagram showing all 12 tenses, formulas & signal words.",
     descBn: "১২টি Tense-এর ইন্টারঅ্যাক্টিভ টাইমলাইন, সূত্র ও চেনার উপায়।",
     chapterHref: "/lessons/stage-3/present-tenses",
     chapterLabel: "Open Chapter 19",
@@ -67,13 +77,35 @@ const LAB_TABS: {
   {
     key: "errors",
     badge: "Ch. 53",
-    en: "Error-Spotting Lab",
-    bn: "Error-Spotting ল্যাব",
+    en: "Error Spotting",
+    bn: "Error Spotting",
     descEn: "14 competitive exam cases paired with a 7-point diagnostic scanner.",
     descBn: "১৪টি প্রতিযোগিতামূলক পরীক্ষার কেস ও ৭-দফা ডায়াগনস্টিক স্ক্যানার।",
     chapterHref: "/lessons/stage-6/error-spotting-lab",
     chapterLabel: "Open Chapter 53",
     Icon: ShieldAlert,
+  },
+  {
+    key: "translation",
+    badge: "24 Prompts",
+    en: "BN → EN Translation",
+    bn: "বাংলা → ইংরেজি অনুবাদ",
+    descEn: "Board, WBCS & passage translation drills with instant key-concept scoring & AI Examiner grading.",
+    descBn: "বোর্ড, WBCS ও অনুচ্ছেদ অনুবাদ অনুশীলন—তাৎক্ষণিক স্কোর ও AI পরীক্ষকের মতামতসহ।",
+    chapterHref: "/checker",
+    chapterLabel: "Open Sentence Checker",
+    Icon: Languages,
+  },
+  {
+    key: "dictation",
+    badge: "Audio",
+    en: "Listening & Dictation",
+    bn: "শ্রবণ ও বানান অনুশীলন",
+    descEn: "Hear English sentences or your own Vocab Deck aloud, type what you hear & check word-by-word.",
+    descBn: "ইংরেজি বাক্য বা আপনার সংরক্ষিত শব্দ শুনে টাইপ করুন এবং শব্দভিত্তিক বানান যাচাই করুন।",
+    chapterHref: "/dictionary",
+    chapterLabel: "Open A–Z Dictionary",
+    Icon: Headphones,
   },
 ];
 
@@ -85,7 +117,9 @@ function LabsPlaygroundInner() {
     rawParam === "verbs" ||
     rawParam === "tenses" ||
     rawParam === "voice" ||
-    rawParam === "errors"
+    rawParam === "errors" ||
+    rawParam === "translation" ||
+    rawParam === "dictation"
       ? rawParam
       : null;
 
@@ -108,19 +142,19 @@ function LabsPlaygroundInner() {
           <Sparkles className="h-3.5 w-3.5" />
           <span>
             {lang === "bn"
-              ? "ইন্টারঅ্যাক্টিভ গ্রামার ল্যাব"
-              : "Interactive Grammar Labs Playground"}
+              ? "৬টি ইন্টারঅ্যাক্টিভ গ্রামার ও অনুবাদ ল্যাব"
+              : "6 Interactive Grammar, Translation & Dictation Labs"}
           </span>
         </div>
         <h1 className="text-3xl font-bold tracking-[-0.03em] text-ink sm:text-5xl">
           {lang === "bn"
             ? "হাতে-কলমে গ্রামার অনুশীলন করুন।"
-            : "Hands-on grammar labs, in one studio."}
+            : "Hands-on practice labs, in one studio."}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-body sm:text-base">
           {lang === "bn"
-            ? "অধ্যায় না খুঁজেও এক ক্লিকেই অনিয়মিত ক্রিয়া, ১২-Tense টাইমলাইন, Active ↔ Passive রূপান্তর এবং Error-Spotting ল্যাব ব্যবহার করুন।"
-            : "Jump straight into all four interactive grammar workbenches without hunting through chapters—perfect for daily 5-minute drills."}
+            ? "অনিয়মিত ক্রিয়া, ১২-Tense টাইমলাইন, Voice রূপান্তর, Error Spotting, বাংলা → ইংরেজি অনুবাদ এবং Listening Dictation—সব এক জায়গায়।"
+            : "Jump straight into all six interactive workbenches without hunting through chapters—built for focused daily 5-minute drills."}
         </p>
 
         {/* Tab Bar with Framer Motion layoutId Pill */}
@@ -188,6 +222,8 @@ function LabsPlaygroundInner() {
         {active === "tenses" && <TenseMatrix />}
         {active === "voice" && <VoiceTransformer defaultCategory="core" />}
         {active === "errors" && <ErrorLab />}
+        {active === "translation" && <TranslationLab />}
+        {active === "dictation" && <DictationLab />}
       </section>
     </main>
   );

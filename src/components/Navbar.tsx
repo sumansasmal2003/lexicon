@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BookA,
   BookmarkCheck,
   BookMarked,
   ChevronDown,
@@ -12,6 +13,7 @@ import {
   Languages,
   Menu,
   PenTool,
+  ScanSearch,
   Search,
   ShieldCheck,
   Sparkles,
@@ -117,6 +119,9 @@ function NavbarInner() {
     pathname === "/mock-test" ||
     pathname === "/mistakes" ||
     pathname === "/cheatsheet" ||
+    pathname === "/labs" ||
+    pathname === "/checker" ||
+    pathname === "/dictionary" ||
     pathname === "/textbooks/create-paper" ||
     pathname?.startsWith("/admin");
 
@@ -377,7 +382,55 @@ function NavbarInner() {
                             : "Interactive Labs Playground"}
                         </p>
                         <p className="text-xs text-ink-muted">
-                          Verbs, 12 Tenses, Voice &amp; Error Lab
+                          6 Labs: Verbs, Tenses, Voice, Translation &amp; Dictation
+                        </p>
+                      </div>
+                    </Link>
+
+                    <Link
+                      role="menuitem"
+                      href="/checker"
+                      onClick={() => setPracticeOpen(false)}
+                      className={`mt-1 flex items-start gap-3 rounded-xl p-2.5 transition ${
+                        pathname === "/checker"
+                          ? "bg-tint-active"
+                          : "hover:bg-tint-hover"
+                      }`}
+                    >
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-inset text-ink">
+                        <ScanSearch className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink">
+                          {lang === "bn"
+                            ? "AI বাক্য ও গ্রামার চেকার"
+                            : "AI Sentence Checker"}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          Diff, clause breakdown &amp; chapter links
+                        </p>
+                      </div>
+                    </Link>
+
+                    <Link
+                      role="menuitem"
+                      href="/dictionary"
+                      onClick={() => setPracticeOpen(false)}
+                      className={`mt-1 flex items-start gap-3 rounded-xl p-2.5 transition ${
+                        pathname === "/dictionary"
+                          ? "bg-tint-active"
+                          : "hover:bg-tint-hover"
+                      }`}
+                    >
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-inset text-ink">
+                        <BookA className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink">
+                          {lang === "bn" ? "ইংরেজি অভিধান" : "English Dictionary"}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          Free Dictionary API · IPA, audio &amp; vocab deck
                         </p>
                       </div>
                     </Link>

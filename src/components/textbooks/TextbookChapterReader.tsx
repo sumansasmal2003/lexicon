@@ -31,6 +31,7 @@ import { useLanguage } from "../LanguageProvider";
 import { TextbookActivityRenderer } from "./TextbookActivityRenderer";
 import { TextbookWritingRenderer } from "./TextbookWritingRenderer";
 import { ChapterAiAssistant } from "./ChapterAiAssistant";
+import { SelectionToolbar } from "@/components/SelectionToolbar";
 
 interface SiblingChapter {
   id: string;
@@ -103,6 +104,7 @@ export function TextbookChapterReader({
   } | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const speechSupportedRef = useRef(false);
+  const readerRef = useRef<HTMLDivElement | null>(null);
 
   const readMins = useMemo(() => estimateReadingMinutes(chapter), [chapter]);
 
@@ -534,7 +536,7 @@ export function TextbookChapterReader({
 
       {/* Main 2-Column Editorial Workspace */}
       <div className="grid gap-8 xl:grid-cols-12">
-        <div className="min-w-0 xl:col-span-9">
+        <div ref={readerRef} className="min-w-0 xl:col-span-9">
           {/* Editorial Chapter Hero Header */}
           <header className="chapter-print-card studio-bento rounded-2xl p-5 shadow-2xs sm:p-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -1235,6 +1237,9 @@ export function TextbookChapterReader({
           <ArrowUp className="h-4 w-4" />
         </button>
       )}
+
+      {/* Highlight-to-Define Bilingual Dictionary Toolbar */}
+      <SelectionToolbar containerRef={readerRef} />
 
       {/* Chapter AI Tutor & Custom Question Generator Drawer */}
       <ChapterAiAssistant

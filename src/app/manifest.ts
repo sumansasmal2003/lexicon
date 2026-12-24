@@ -49,9 +49,16 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: "/pwa-icon/192", sizes: "192x192", type: "image/png" }],
       },
       {
+        name: "English Dictionary",
+        short_name: "Dictionary",
+        description: "Look up English definitions, IPA & audio via Free Dictionary API",
+        url: "/dictionary",
+        icons: [{ src: "/pwa-icon/192", sizes: "192x192", type: "image/png" }],
+      },
+      {
         name: "Interactive Labs",
         short_name: "Labs",
-        description: "Practice 108 irregular verbs, tenses, voice & error spotting",
+        description: "6 Labs: Irregular verbs, tenses, voice, errors, BN→EN translation & dictation",
         url: "/labs",
         icons: [{ src: "/pwa-icon/192", sizes: "192x192", type: "image/png" }],
       },

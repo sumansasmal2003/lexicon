@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+const CACHE_NAME = "lexicon-offline-v2";
+
 const SW_SOURCE = `
 const CACHE_NAME = "lexicon-offline-v1";
 const STATIC_ASSETS = [
@@ -95,7 +97,8 @@ self.addEventListener("fetch", (event) => {
     url.pathname === "/api/grammar/meta" ||
     url.pathname.startsWith("/api/grammar/lessons/") ||
     url.pathname === "/api/writing" ||
-    url.pathname.startsWith("/api/writing/");
+    url.pathname.startsWith("/api/writing/") ||
+    url.pathname === "/api/dictionary";
 
   if (isNav || isReadOnlyApi) {
     event.respondWith(
@@ -127,8 +130,20 @@ self.addEventListener("fetch", (event) => {
 });
 `;
 
+const DEV_CLEANUP_SW = `
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .then(() => self.registration.unregister())
+  );
+});
+`;
+
 export function GET() {
-  return new NextResponse(SW_SOURCE, {
+  const body = process.env.NODE_ENV === "production" ? SW_SOURCE : DEV_CLEANUP_SW;
+  return new NextResponse(body, {
     status: 200,
     headers: {
       "Content-Type": "application/javascript; charset=utf-8",

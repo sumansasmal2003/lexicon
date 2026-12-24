@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
+  BookA,
   BookDown,
   BookMarked,
   BookmarkCheck,
@@ -26,6 +27,8 @@ import { MISTAKES_UPDATED_EVENT, getDueMistakesCount, getMistakeCount } from "@/
 import {
   LAST_LESSON_KEY,
   LAST_LESSON_UPDATED_EVENT,
+  SAVED_VOCAB_KEY,
+  SAVED_VOCAB_UPDATED_EVENT,
   USER_STATE_HYDRATED_EVENT,
   WRITING_EVALS_KEY,
   WRITING_EVALS_UPDATED_EVENT,
@@ -150,6 +153,7 @@ export function HomePageClient({
   const [dueMistakeCount, setDueMistakeCount] = useState<number>(0);
   const [writingMasteredCount, setWritingMasteredCount] = useState<number>(0);
   const [textbookReadCount, setTextbookReadCount] = useState<number>(0);
+  const [vocabCount, setVocabCount] = useState<number>(0);
   const [writingAvgScore, setWritingAvgScore] = useState<number | null>(null);
   const [lastVisited, setLastVisited] = useState<LastVisitedLesson | null>(null);
   const [activeStage, setActiveStage] = useState<string>("stage-1");
@@ -197,6 +201,12 @@ export function HomePageClient({
         setTextbookReadCount(0);
       }
       try {
+        const savedV = JSON.parse(localStorage.getItem(SAVED_VOCAB_KEY) || "[]");
+        setVocabCount(Array.isArray(savedV) ? savedV.length : 0);
+      } catch {
+        setVocabCount(0);
+      }
+      try {
         const evals = JSON.parse(
           localStorage.getItem(WRITING_EVALS_KEY) || "[]"
         ) as WritingEvaluationRecord[];
@@ -229,6 +239,7 @@ export function HomePageClient({
     window.addEventListener(MISTAKES_UPDATED_EVENT, syncAll);
     window.addEventListener(LAST_LESSON_UPDATED_EVENT, syncAll);
     window.addEventListener(WRITING_EVALS_UPDATED_EVENT, syncAll);
+    window.addEventListener(SAVED_VOCAB_UPDATED_EVENT, syncAll);
     window.addEventListener(USER_STATE_HYDRATED_EVENT, syncAll);
     return () => {
       window.clearTimeout(id);
@@ -237,6 +248,7 @@ export function HomePageClient({
       window.removeEventListener(MISTAKES_UPDATED_EVENT, syncAll);
       window.removeEventListener(LAST_LESSON_UPDATED_EVENT, syncAll);
       window.removeEventListener(WRITING_EVALS_UPDATED_EVENT, syncAll);
+      window.removeEventListener(SAVED_VOCAB_UPDATED_EVENT, syncAll);
       window.removeEventListener(USER_STATE_HYDRATED_EVENT, syncAll);
     };
   }, []);
@@ -511,6 +523,23 @@ export function HomePageClient({
                     <strong className="font-mono text-ink">
                       {textbookReadCount}
                     </strong>
+                  </span>
+                </Link>
+                <Link
+                  href="/dictionary"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-inset px-2.5 py-1 font-medium text-ink-body transition hover:border-line-strong hover:text-ink"
+                >
+                  <BookA className="h-3 w-3 text-ink-muted" />
+                  <span>
+                    {lang === "bn" ? "অভিধান" : "Dictionary"}
+                    {vocabCount > 0 && (
+                      <>
+                        {" "}
+                        <strong className="font-mono text-ink">
+                          {vocabCount}
+                        </strong>
+                      </>
+                    )}
                   </span>
                 </Link>
                 {writingAvgScore !== null && (

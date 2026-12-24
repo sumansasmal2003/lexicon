@@ -28,6 +28,7 @@ export const BACKUP_KEYS = [
   "lexicon-daily-goal-v1",
   "lexicon-exam-target-v1",
   "lexicon-speech-prefs-v1",
+  "lexicon-saved-vocab-v1",
 ] as const;
 
 export interface HeatmapCell {
