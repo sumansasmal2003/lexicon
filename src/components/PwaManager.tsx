@@ -13,7 +13,7 @@ export function PwaManager() {
 
     if ("serviceWorker" in navigator) {
       if (process.env.NODE_ENV !== "production") {
-        // Never cache dev chunks — auto-clean any previously registered dev SW
+        // Never cache Next.js dev chunks — unregister any previous dev SW & purge caches
         navigator.serviceWorker
           .getRegistrations()
           .then((regs) => Promise.all(regs.map((r) => r.unregister())))

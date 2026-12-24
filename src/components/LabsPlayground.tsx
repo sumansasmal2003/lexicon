@@ -21,6 +21,7 @@ import { ErrorLab } from "./ErrorLab";
 import { TranslationLab } from "./TranslationLab";
 import { DictationLab } from "./DictationLab";
 import { useLanguage } from "./LanguageProvider";
+import { StudioCornerTicks, StudioPageGraphic } from "./StudioGraphics";
 
 type LabKey =
   | "verbs"
@@ -137,8 +138,13 @@ function LabsPlaygroundInner() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
-      <header className="studio-bento rounded-3xl p-6 sm:p-8">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-inset px-3.5 py-1 text-xs font-semibold text-ink">
+      <header className="studio-bento relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <StudioCornerTicks />
+        <StudioPageGraphic
+          variant="labs"
+          className="pointer-events-none absolute -right-4 top-2 hidden h-48 w-68 opacity-60 lg:block"
+        />
+        <div className="relative z-10 mb-3 inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-inset px-3.5 py-1 text-xs font-semibold text-ink">
           <Sparkles className="h-3.5 w-3.5" />
           <span>
             {lang === "bn"

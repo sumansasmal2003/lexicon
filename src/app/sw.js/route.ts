@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 
-const CACHE_NAME = "lexicon-offline-v2";
-
 const SW_SOURCE = `
-const CACHE_NAME = "lexicon-offline-v1";
+const CACHE_NAME = "lexicon-offline-v2";
 const STATIC_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -142,7 +140,8 @@ self.addEventListener("activate", (event) => {
 `;
 
 export function GET() {
-  const body = process.env.NODE_ENV === "production" ? SW_SOURCE : DEV_CLEANUP_SW;
+  const body =
+    process.env.NODE_ENV === "production" ? SW_SOURCE : DEV_CLEANUP_SW;
   return new NextResponse(body, {
     status: 200,
     headers: {

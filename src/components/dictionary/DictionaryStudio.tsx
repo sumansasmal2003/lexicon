@@ -68,6 +68,7 @@ import { PronunciationCheckButton } from "@/components/PronunciationCheckButton"
 import { FlashcardModal, type FlashcardItem } from "@/components/FlashcardModal";
 import { useLanguage } from "@/components/LanguageProvider";
 import { showToast } from "@/components/StudioToast";
+import { StudioCornerTicks, StudioPageGraphic } from "@/components/StudioGraphics";
 
 const RECENT_DICT_KEY = "lexicon-dict-recent-v1";
 const WORDS_PER_PAGE = 60;
@@ -492,8 +493,13 @@ function DictionaryStudioInner() {
       {/* =======================================================
           1. COMPACT DICTIONARY HEADER + LIVE SEARCH + A-Z RAIL
          ======================================================= */}
-      <header className="studio-bento rounded-3xl p-5 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <header className="studio-bento relative overflow-hidden rounded-3xl p-5 sm:p-7">
+        <StudioCornerTicks />
+        <StudioPageGraphic
+          variant="dictionary"
+          className="pointer-events-none absolute -right-6 -top-6 hidden h-48 w-68 opacity-50 lg:block"
+        />
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-inset px-3 py-1 text-[11px] font-semibold text-ink">
               <BookA className="h-3.5 w-3.5" />

@@ -497,6 +497,35 @@ article section:target,
   transform: rotateY(180deg);
 }
 
+/* Subtle Architectural Graphic Animations & Drafting Surfaces */
+@keyframes studioFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.studio-float-slow {
+  animation: studioFloatSlow 9s ease-in-out infinite;
+}
+
+.studio-float-slow-alt {
+  animation: studioFloatSlow 11s ease-in-out 1.6s infinite;
+}
+
+.studio-blueprint-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 11px,
+    var(--line) 11px,
+    var(--line) 12px
+  );
+}
+
 /* Monochrome directional loading shimmer */
 @keyframes studioShimmer {
   0% {

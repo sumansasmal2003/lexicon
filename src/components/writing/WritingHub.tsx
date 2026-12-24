@@ -22,6 +22,7 @@ import type {
 } from "@/lib/writing-types";
 import { useLanguage } from "../LanguageProvider";
 import { BiText } from "../BiText";
+import { StudioCornerTicks, StudioPageGraphic } from "../StudioGraphics";
 import { WRITING_PROGRESS_EVENT } from "./WritingGuideReader";
 
 interface Props {
@@ -84,8 +85,13 @@ export function WritingHub({ categories, guides, totalModels, source = "local-fa
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
       {/* Hero + Mastery Card */}
-      <header className="grid gap-6 lg:grid-cols-12 lg:items-center">
-        <div className="lg:col-span-8">
+      <header className="studio-bento relative grid gap-6 overflow-hidden rounded-3xl p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
+        <StudioCornerTicks />
+        <StudioPageGraphic
+          variant="writing"
+          className="pointer-events-none absolute -right-4 -top-4 hidden h-52 w-72 opacity-40 lg:block"
+        />
+        <div className="relative z-10 lg:col-span-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent-border bg-accent-soft px-3.5 py-1 text-xs font-semibold text-accent-text">
             <PenTool className="h-3.5 w-3.5" />
             <span>
@@ -136,7 +142,7 @@ export function WritingHub({ categories, guides, totalModels, source = "local-fa
           </p>
         </div>
 
-        <div className="lg:col-span-4">
+        <div className="relative z-10 lg:col-span-4">
           <div className="studio-bento rounded-3xl p-5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-muted">

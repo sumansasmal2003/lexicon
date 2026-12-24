@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, BookMarked, PenTool, Search, Timer } from "lucide-react";
 import { LexiconLogoBadge } from "@/components/LexiconLogo";
+import { StudioCornerTicks, StudioPageGraphic } from "@/components/StudioGraphics";
 
 export default function NotFound() {
   return (
@@ -12,8 +13,13 @@ export default function NotFound() {
         className="studio-hero-grid pointer-events-none absolute inset-x-0 top-0 h-96"
       />
 
-      <div className="studio-bento relative w-full max-w-lg rounded-3xl p-7 text-center sm:p-10">
-        <div className="mb-5 flex justify-center">
+      <div className="studio-bento relative w-full max-w-lg overflow-hidden rounded-3xl p-7 text-center sm:p-10">
+        <StudioCornerTicks />
+        <StudioPageGraphic
+          variant="notfound"
+          className="pointer-events-none absolute left-1/2 top-2 h-44 w-64 -translate-x-1/2 opacity-60"
+        />
+        <div className="relative z-10 mb-5 flex justify-center">
           <LexiconLogoBadge size="lg" />
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-inset px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">

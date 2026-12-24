@@ -28,6 +28,7 @@ import { LessonContent, LessonMeta, LocalizedText } from "@/curriculum/types";
 import { calculateLessonReadingTime } from "@/curriculum/reading-time";
 import { useLanguage } from "./LanguageProvider";
 import { BiText } from "./BiText";
+import { StudioCornerTicks, StudioPageGraphic } from "./StudioGraphics";
 import { ComparisonCard } from "./ComparisonCard";
 import { LessonDrill } from "./LessonDrill";
 import { TenseMatrix } from "./TenseMatrix";
@@ -458,8 +459,13 @@ export function LessonReader({
       ) : (
         <>
           {/* Editorial Lesson Header Card */}
-          <header className="studio-card rounded-2xl p-5 sm:p-8">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <header className="studio-card relative overflow-hidden rounded-3xl p-5 sm:p-8">
+            <StudioCornerTicks className="print-hidden" />
+            <StudioPageGraphic
+              variant="grammar"
+              className="print-hidden pointer-events-none absolute -right-6 -bottom-4 hidden h-44 w-60 opacity-45 md:block"
+            />
+            <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded-md border border-line-strong bg-surface-elevated px-2.5 py-1 font-mono font-bold text-ink">
                   LESSON {lesson.number}

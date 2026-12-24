@@ -23,6 +23,7 @@ import { SpeakButton, VoiceControlsBar } from "./SpeakButton";
 import { PronunciationCheckButton } from "./PronunciationCheckButton";
 import { useLanguage } from "./LanguageProvider";
 import { showToast } from "./StudioToast";
+import { StudioCornerTicks, StudioPageGraphic } from "./StudioGraphics";
 
 const SAMPLE_SENTENCES: { label: string; text: string }[] = [
   {
@@ -125,8 +126,13 @@ export function SentenceCheckerStudio() {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 lg:py-12">
       {/* Hero Header */}
-      <header className="studio-bento rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <header className="studio-bento relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <StudioCornerTicks />
+        <StudioPageGraphic
+          variant="checker"
+          className="pointer-events-none absolute -right-6 -top-4 hidden h-48 w-68 opacity-50 lg:block"
+        />
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-inset px-3.5 py-1 text-xs font-semibold text-ink">
               <ScanSearch className="h-3.5 w-3.5" />

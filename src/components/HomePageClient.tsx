@@ -43,6 +43,13 @@ import { useGrammarMeta } from "@/components/GrammarMetaProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { BiText } from "@/components/BiText";
 import { LexiconLogoMark } from "@/components/LexiconLogo";
+import {
+  HeroOrbitalGraphic,
+  StudioCornerTicks,
+  StudioPageGraphic,
+  StudioSectionDivider,
+  WorkspaceCardArt,
+} from "@/components/StudioGraphics";
 import { StudyHeatmap } from "@/components/StudyHeatmap";
 import { StudyGoalsStrip } from "@/components/StudyGoalsStrip";
 import {
@@ -55,6 +62,7 @@ type StatusFilter = "all" | "remaining" | "completed";
 const WORKSPACE_HUBS = [
   {
     href: "/textbooks",
+    art: "textbooks" as const,
     icon: BookMarked,
     tag: "MongoDB Live",
     title: { en: "Class Textbooks", bn: "শ্রেণিভিত্তিক পাঠ্যবই" },
@@ -65,6 +73,7 @@ const WORKSPACE_HUBS = [
   },
   {
     href: "/writing",
+    art: "writing" as const,
     icon: PenTool,
     tag: "16 Formats · 96 Models",
     title: { en: "Writing Studio", bn: "রাইটিং স্টুডিও" },
@@ -75,6 +84,7 @@ const WORKSPACE_HUBS = [
   },
   {
     href: "/mock-test",
+    art: "mock" as const,
     icon: Timer,
     tag: "678 Questions",
     title: { en: "Timed Mock Test", bn: "টাইমড মক টেস্ট" },
@@ -85,6 +95,7 @@ const WORKSPACE_HUBS = [
   },
   {
     href: "/cheatsheet",
+    art: "cheatsheet" as const,
     icon: Terminal,
     tag: "Rapid Revision",
     title: { en: "Formula Cheat Sheet", bn: "মাস্টার চিট-শিট" },
@@ -312,11 +323,12 @@ export function HomePageClient({
 
   return (
     <main className="relative overflow-x-clip">
-      {/* Architectural Monochrome Dot Matrix Backdrop */}
+      {/* Architectural Monochrome Dot Matrix + Orbital Vector Backdrop */}
       <div
         aria-hidden="true"
         className="studio-hero-grid pointer-events-none absolute inset-x-0 top-0 h-[520px]"
       />
+      <HeroOrbitalGraphic className="pointer-events-none absolute inset-x-0 top-0 hidden h-[520px] md:block" />
 
       <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:pt-20">
         {/* =======================================================
@@ -406,8 +418,13 @@ export function HomePageClient({
           className="mt-14 grid gap-4 lg:grid-cols-12"
         >
           {/* Left Primary Mission Bento (7 cols) */}
-          <div className="studio-bento flex flex-col justify-between rounded-3xl p-6 sm:p-7 lg:col-span-7">
-            <div>
+          <div className="studio-bento relative flex flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-7 lg:col-span-7">
+            <StudioCornerTicks />
+            <StudioPageGraphic
+              variant="grammar"
+              className="pointer-events-none absolute -right-8 -top-4 hidden h-48 w-64 opacity-55 sm:block"
+            />
+            <div className="relative z-10">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
                   <GraduationCap className="h-4 w-4 text-ink" />
@@ -662,6 +679,8 @@ export function HomePageClient({
         {/* 53-Week Monochrome Study Consistency Heatmap */}
         <StudyHeatmap />
 
+        <StudioSectionDivider label={lang === "bn" ? "স্টুডিও" : "Workspaces"} className="mt-12" />
+
         {/* =======================================================
             3. WORKSPACE HUBS (4-COLUMN STUDIO GRID)
             ======================================================= */}
@@ -672,13 +691,14 @@ export function HomePageClient({
             </span>
           </div>
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {WORKSPACE_HUBS.map(({ href, icon: Icon, tag, title, desc }) => (
+            {WORKSPACE_HUBS.map(({ href, art, icon: Icon, tag, title, desc }) => (
               <Link
                 key={href}
                 href={href}
-                className="studio-bento-interactive group flex flex-col justify-between rounded-2xl p-5"
+                className="studio-bento-interactive group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5"
               >
-                <div>
+                <WorkspaceCardArt kind={art} />
+                <div className="relative z-10">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface-inset text-ink transition group-hover:border-accent group-hover:bg-accent group-hover:text-accent-fg">
                       <Icon className="h-4 w-4" />

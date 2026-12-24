@@ -19,6 +19,7 @@ import {
 import type { TextbooksHubPayload } from "@/lib/textbook-types";
 import { useLanguage } from "../LanguageProvider";
 import { BiText } from "../BiText";
+import { StudioCornerTicks, StudioPageGraphic } from "../StudioGraphics";
 import { TextbookWritingRenderer } from "./TextbookWritingRenderer";
 
 type HubTab = "classes" | "writing";
@@ -58,8 +59,13 @@ export function TextbooksHub({ data }: { data: TextbooksHubPayload }) {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
       {/* Header */}
-      <header className="studio-bento rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <header className="studio-bento relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <StudioCornerTicks />
+        <StudioPageGraphic
+          variant="textbooks"
+          className="pointer-events-none absolute -right-6 bottom-6 hidden h-48 w-68 opacity-55 lg:block"
+        />
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent-border bg-accent-soft px-3.5 py-1 text-xs font-semibold text-accent-text">
             <Database className="h-3.5 w-3.5" />
             <span>
